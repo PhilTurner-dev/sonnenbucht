@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <title>Sonnenbucht</title>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script defer src="./assets/sb-upgrade.js"></script>
+    <script defer  src="./assets/game.js"></script>
+    <link rel="stylesheet" href="./assets/style.css">
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="vignette"></div>
+    <div id="flash"></div>
+    <div id="hud" class="hidden">
+      <div id="mission" class="pill">
+        <div class="pill-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22">
+            <path fill="currentColor" d="M3 7h11v8H3V7zm11 2h3.3L20 12.4V15h-6V9zM6.2 18.2a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6zm9.2 0a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6z"/>
+          </svg>
+        </div>
+        <div>
+          <div id="mission-title">Lieferung</div>
+          <div id="mission-sub"></div>
+        </div>
+      </div>
+      <div id="alert" class="hidden">Vipers in der Nähe</div>
+      <div id="status">
+        <div id="money">$0</div>
+        <div class="hp-row">
+          <span>HP</span>
+          <div class="track"><div id="hp-fill"></div></div>
+        </div>
+        <div class="hp-row" id="armor-row">
+          <span>Weste</span>
+          <div class="track"><div id="armor-fill"></div></div>
+        </div>
+      </div>
+      <canvas id="minimap" width="336" height="336" aria-label="Minikarte"></canvas>
+      <div id="prompt" class="hidden"></div>
+      <div id="weapon" class="hidden"></div>
+      <div id="speed" class="hidden"></div>
+      <div id="crosshair" class="hidden" aria-hidden="true"></div>
+      <div id="hitmark" aria-hidden="true"></div>
+      <div id="marker" class="hidden">
+        <i id="marker-arrow" aria-hidden="true"></i>
+        <div>
+          <b id="marker-title"></b>
+          <span id="marker-dist"></span>
+        </div>
+      </div>
+      <div id="toast" class="hidden"></div>
+      <button id="help-btn" type="button">Steuerung</button>
+    </div>
+    <div id="start">
+      <div class="card">
+        <p class="eyebrow">Miami bei Sonnenuntergang</p>
+        <h1>Sonnenbucht</h1>
+        <p class="lead">Hol das Paket am Flughafen ab. Darin sind Ersatzteile für ein Fischerboot, und sie sollen in den Hafen. Unterwegs schießen die Vipers zurück. Weitere Lieferungen bringen Geld für schnellere Wagen und Ausrüstung.</p>
+        <p id="menu-money">Ersparnisse: $250</p>
+        <p id="menu-runs">Erste Lieferung: Flughafen nach Hafen</p>
+        <ul class="controls">
+          <li><kbd>WASD</kbd> Laufen und lenken</li>
+          <li><kbd>Maus</kbd> Umsehen und zielen</li>
+          <li><kbd>Shift</kbd> Sprint und Boost</li>
+          <li><kbd>E</kbd> Einsteigen, aussteigen, Paket, Laden</li>
+          <li><kbd>Klick</kbd> oder <kbd>Leertaste</kbd> Schießen, nur zu Fuß</li>
+          <li><kbd>Q</kbd> oder <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Waffe wählen</li>
+          <li><kbd>F</kbd> Medikit</li>
+          <li><kbd>M</kbd> Musik</li>
+          <li><kbd>Esc</kbd> Maus loslassen</li>
+        </ul>
+        <div class="row">
+          <button id="start-btn" type="button">Fahrt beginnen</button>
+          <button id="reset-btn" type="button" class="ghost">Spielstand löschen</button>
+        </div>
+      </div>
+    </div>
+    <div id="shop" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="shop-heading">
+      <div class="panel">
+        <header>
+          <div>
+            <h2 id="shop-heading">Laden am Kai</h2>
+            <p id="shop-money">$0</p>
+          </div>
+          <button id="shop-close" type="button">Schließen</button>
+        </header>
+        <div id="shop-list"></div>
+      </div>
+    </div>
+    <div id="help" class="overlay hidden" role="dialog" aria-modal="true">
+      <div class="panel narrow">
+        <h2>Steuerung</h2>
+        <ul class="controls">
+          <li><kbd>WASD</kbd> Laufen und lenken</li>
+          <li><kbd>Maus</kbd> Umsehen und zielen</li>
+          <li><kbd>Shift</kbd> Sprint und Boost</li>
+          <li><kbd>E</kbd> Einsteigen, aussteigen, Paket, Laden</li>
+          <li><kbd>Klick</kbd> oder <kbd>Leertaste</kbd> Schießen, nur zu Fuß</li>
+          <li><kbd>Q</kbd> oder <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Waffe wählen</li>
+          <li><kbd>F</kbd> Medikit</li>
+          <li><kbd>M</kbd> Musik</li>
+          <li><kbd>Esc</kbd> Maus loslassen</li>
+        </ul>
+        <button id="help-close" type="button">Weiterfahren</button>
+      </div>
+    </div>
+    <div id="fatal" class="overlay hidden"></div>
+  </body>
+</html>
