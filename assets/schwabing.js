@@ -413,7 +413,8 @@
       return { fromId: pid(r[0]), toId: pid(r[1]), cargo: r[2], phase: "pickup", ambushA: false, ambushB: false, sbSchwabing: true };
     }
     function fix(m) {
-      if (!m || game.save.deliveries === 0) return m; // erste Lieferung bleibt Flughafen → Hafen
+      if (!m) return m;
+      if (game.save.deliveries === 0) return { fromId: "airport", toId: "sb-bonner-platz", cargo: "Palmen-Setzlinge für den Bonner Platz", phase: "pickup", ambushA: false, ambushB: false, sbSchwabing: true };
       if (m.sbSchwabing) return m;
       var sb = function (id) { return String(id).indexOf("sb-") === 0; };
       if (sb(m.fromId) || sb(m.toId) || hash(game.save.deliveries * 3 + 1) < 0.7) return pick();
