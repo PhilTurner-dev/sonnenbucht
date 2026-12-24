@@ -37,6 +37,8 @@
     { id: "pizza", kind: "laden", name: "Pizzeria Bella Schwabing", label: "PIZZA BELLA SCHWABING", sub: "PIZZA · PASTA", echt: false, x: -124, z: 78.3, face: "N", sx: -124, sz: 77.0, neon: "#7dff6a", wall: 0xf3e3b8 },
     { id: "kiosk", kind: "laden", name: "Kiosk Bonner Eck", label: "KIOSK BONNER ECK", sub: "ZEITUNGEN · GETRÄNKE", echt: false, x: -36, z: 10.5, face: "N", sx: -36, sz: 12.4, neon: "#39e7ff", wall: 0xbfe6f2 },
     { id: "skate", kind: "laden", name: "Skateshop Halfpipe", label: "SKATESHOP HALFPIPE", sub: "BOARDS · SNEAKER", echt: false, x: 46, z: -61.6, face: "N", sx: 46, sz: -63.0, neon: "#ffe14a", wall: 0xd8c8f0 },
+    // Bank (fiktiver Name, keine echte Bankmarke)
+    { id: "bank", kind: "bank", name: "Schwabinger Bank", label: "SCHWABINGER BANK", sub: "TRESOR · GOLD", echt: false, x: -54, z: -11.6, face: "S", sx: -54, sz: -12.4 },
     { id: "comic", kind: "laden", name: "Comicladen Panel & Heft", label: "COMICS PANEL & HEFT", sub: "COMICS · MANGA", echt: false, x: -176, z: 131.7, face: "S", sx: -176, sz: 133.0, neon: "#ff6f61", wall: 0xf6c1b5 }
   ];
 
@@ -44,6 +46,9 @@
   var RUNS = [
     ["u-bonner", "luitpold", "Ersatzteile für die Rolltreppe"],
     ["freiheit-platz", "gisela", "Eis-Lieferung für die große Pause"],
+    // Bank-Missionen
+    ["bank", "airport", "Goldbarren-Transport zum Tresor-Flug"],
+    ["u-freiheit", "bank", "Geheimer Tresor-Code für die Filiale"],
     ["kiosk", "max", "Pausenbrote fürs Lehrerzimmer"],
     ["skate", "u-scheid", "Neue Skateboards für den Pausenhof"],
     ["u-scheid", "sophie", "Schulbücher für die Bibliothek"],
@@ -193,6 +198,39 @@
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText("U", x + s / 2, y + s * 0.55);
   }
+  function drawBankSign(ctx, w, h) {
+    var grd = ctx.createLinearGradient(0, 0, 0, h);
+    grd.addColorStop(0, "#1b1f33"); grd.addColorStop(1, "#0b0d18");
+    ctx.fillStyle = grd; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#f2c14e"; ctx.lineWidth = 12; ctx.shadowColor = "#ffcf5a"; ctx.shadowBlur = 28;
+    ctx.strokeRect(16, 16, w - 32, h - 32);
+    ctx.lineWidth = 3; ctx.strokeRect(34, 34, w - 68, h - 68);
+    var gold = ctx.createLinearGradient(0, h * 0.15, 0, h * 0.62);
+    gold.addColorStop(0, "#fff3b0"); gold.addColorStop(0.5, "#ffd35c"); gold.addColorStop(1, "#d99a1e");
+    ctx.fillStyle = gold; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    fitFont(ctx, "SCHWABINGER BANK", "900", 104, w - 110);
+    ctx.fillText("SCHWABINGER BANK", w / 2, h * 0.40);
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = "#fff6dc";
+    ctx.font = "800 50px 'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif";
+    ctx.fillText("TRESOR  ·  GOLD", w / 2, h * 0.76);
+    ctx.shadowBlur = 0;
+  }
+  function drawAtm(ctx, w, h) {
+    ctx.fillStyle = "#10162a"; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#f2c14e"; ctx.fillRect(0, 0, w, 46);
+    ctx.fillStyle = "#10162a"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 30px 'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif";
+    ctx.fillText("BANKOMAT", w / 2, 24);
+    ctx.fillStyle = "#39e7ff"; ctx.shadowColor = "#39e7ff"; ctx.shadowBlur = 16;
+    ctx.fillRect(28, 70, w - 56, 90);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#0b0d18"; ctx.font = "800 34px sans-serif";
+    ctx.fillText("GOLD $", w / 2, 116);
+    ctx.fillStyle = "#d8dde3";
+    for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++) ctx.fillRect(60 + c * 48, 185 + r * 30, 30, 18);
+  }
+
   var DRAW = {
     ubahnCube: function (spot) {
       return function (ctx, w, h) {
@@ -365,6 +403,76 @@
     }
   }
 
+  function buildBank(B, g, spot) {
+    var stone = B.mat(0xf3e7cf), trim = B.mat(0xfff8ec), teal = B.mat(0x1f6f6a), dark = B.mat(0x1a1f2b);
+    var gold = B.mat(0xe8b43a, 0xe8b43a, 0.35), glass = B.mat(0x2a4a66, 0x3f7fa8, 0.3), step = B.mat(0xd8cbb2);
+    // Vorplatz + Stufen
+    B.box(g, 12.6, 0.08, 3.4, 0, 0.04, 1.7, B.mat(0xcfc3aa), false);
+    B.box(g, 11.6, 0.16, 3.0, 0, 0.08, 1.5, step, false);
+    B.box(g, 11.2, 0.16, 2.4, 0, 0.24, 1.2, step, false);
+    B.box(g, 10.8, 0.16, 1.8, 0, 0.40, 0.9, step, false);
+    // Baukörper 11 x 7.2, Art-Deco
+    B.box(g, 11.2, 0.5, 7.4, 0, 0.25, -3.6, trim);
+    B.box(g, 11.0, 6.4, 7.2, 0, 3.2, -3.6, stone);
+    // Gesimse + Stufenkrone
+    B.box(g, 11.4, 0.22, 7.6, 0, 5.55, -3.6, gold, false);
+    B.box(g, 11.6, 0.45, 7.8, 0, 6.6, -3.6, trim);
+    B.box(g, 8.6, 0.55, 5.8, 0, 7.1, -3.6, stone);
+    B.box(g, 5.6, 0.55, 3.8, 0, 7.65, -3.6, stone);
+    B.box(g, 0.5, 1.3, 0.5, 0, 8.55, -3.6, gold, false);
+    // seitliche Art-Deco-Lisenen
+    [-5.1, 5.1].forEach(function (x) { B.box(g, 0.5, 6.0, 0.2, x, 3.2, 0.02, teal, false); });
+    // Glasfront links/rechts + Tresortür in der Mitte
+    [-3.3, 3.3].forEach(function (x) {
+      B.box(g, 2.9, 3.3, 0.1, x, 2.35, 0.04, gold, false);
+      B.box(g, 2.6, 3.0, 0.12, x, 2.35, 0.07, glass, false);
+      B.box(g, 0.08, 3.0, 0.14, x, 2.35, 0.08, gold, false);
+    });
+    B.box(g, 3.0, 4.0, 0.12, 0, 2.5, 0.04, gold, false);
+    // Tresortür (achteckig aus gedrehten Quadern, da die einzige Zylinder-Vorlage ein Palmenstamm-Kegel ist)
+    var steel = B.mat(0x3a4252);
+    function oct(r, d, y, z, mat) {
+      var w = 2 * r * Math.tan(Math.PI / 8) + 0.02;
+      for (var k = 0; k < 4; k++) { var o = B.box(g, 2 * r, w, d, 0, y, z, mat, false); o.rotation.z = k * Math.PI / 4; }
+    }
+    oct(1.3, 0.16, 2.45, 0.14, dark);
+    oct(1.08, 0.18, 2.45, 0.17, steel);
+    B.box(g, 0.42, 0.42, 0.2, 0, 2.45, 0.27, gold, false).rotation.z = Math.PI / 4;
+    B.box(g, 1.5, 0.09, 0.12, 0, 2.45, 0.3, gold, false);
+    B.box(g, 0.09, 1.5, 0.12, 0, 2.45, 0.3, gold, false);
+    [[-0.62, 0], [0.62, 0], [0, -0.62], [0, 0.62]].forEach(function (o) {
+      B.box(g, 0.16, 0.16, 0.2, o[0], 2.45 + o[1], 0.27, gold, false);
+    });
+    // 4 Säulen mit Kapitell
+    // 4 eckige Art-Deco-Säulen mit Sockel und goldenem Kapitell
+    [-4.2, -1.5, 1.5, 4.2].forEach(function (x) {
+      B.box(g, 0.95, 0.3, 0.95, x, 0.62, 1.75, trim);
+      B.box(g, 0.72, 4.2, 0.72, x, 2.85, 1.75, trim);
+      [-0.18, 0, 0.18].forEach(function (o) { B.box(g, 0.05, 4.0, 0.03, x + o, 2.85, 2.12, B.mat(0xd9ccb2), false); });
+      B.box(g, 0.98, 0.26, 0.98, x, 5.05, 1.75, gold);
+    });
+    // Portikus-Dach
+    B.box(g, 10.6, 0.5, 2.9, 0, 5.45, 1.0, trim);
+    B.box(g, 10.8, 0.14, 3.0, 0, 5.75, 1.0, gold, false);
+    // Leuchtendes Gold-Schild über dem Eingang
+    // Schild vor der Dachkante des Portikus (lokal z 2.45), damit die Unterzeile nicht verdeckt wird
+    B.box(g, 8.8, 2.2, 0.3, 0, 6.95, 2.5, B.mat(0x0b0d18, 0xf2c14e, 0.12), false);
+    B.box(g, 0.18, 0.18, 2.4, -3.6, 7.75, 1.3, gold, false);
+    B.box(g, 0.18, 0.18, 2.4, 3.6, 7.75, 1.3, gold, false);
+    var tex = B.texture(1024, 288, drawBankSign);
+    B.sign(g, 8.6, 2.05, 0, 6.95, 2.67, tex);
+    // Goldbarren-Deko neben dem Eingang
+    [[-5.9, 1.3], [5.9, 1.3]].forEach(function (q) {
+      B.box(g, 0.9, 0.32, 0.5, q[0], 0.24, q[1], gold);
+      B.box(g, 0.7, 0.3, 0.42, q[0], 0.55, q[1], gold);
+    });
+    // Bankomat vor der Bank (nur Deko, keine Interaktion)
+    B.box(g, 1.1, 1.9, 0.7, 4.3, 0.95, 2.55, B.mat(0x1c2436));
+    B.box(g, 1.2, 0.12, 0.8, 4.3, 1.95, 2.55, gold, false);
+    var atm = B.texture(256, 320, drawAtm);
+    B.sign(g, 0.95, 1.25, 4.3, 1.2, 2.92, atm);
+  }
+
   function buildLaden(B, g, spot) {
     var wall = B.mat(spot.wall), trim = B.mat(0xfff6ea), dark = B.mat(0x26303a), roof = B.mat(0xf4f0e6);
     // Pavillon 5.2 x 3.2 x 3.4
@@ -414,6 +522,9 @@
     }
     function fix(m) {
       if (!m) return m;
+      var bankM = function (a, b, c) { var pid = function (id) { return city.places.some(function (p) { return p.id === id; }) ? id : "sb-" + id; }; return { fromId: pid(a), toId: pid(b), cargo: c, phase: "pickup", ambushA: false, ambushB: false, sbSchwabing: true, sbBank: true }; };
+      if (game.save.deliveries === 1) return bankM("u-freiheit", "bank", "Geheimer Tresor-Code für die Filiale");
+      if (game.save.deliveries === 2) return bankM("bank", "airport", "Goldbarren-Transport zum Tresor-Flug");
       if (game.save.deliveries === 0) return { fromId: "airport", toId: "sb-bonner-platz", cargo: "Palmen-Setzlinge für den Bonner Platz", phase: "pickup", ambushA: false, ambushB: false, sbSchwabing: true };
       if (m.sbSchwabing) return m;
       var sb = function (id) { return String(id).indexOf("sb-") === 0; };
@@ -429,7 +540,7 @@
   function setupMinimap(game) {
     var hud = game.hud;
     var orig = hud.drawMinimap.bind(hud);
-    var colors = { ubahn: "#2f7dff", schule: "#ffffff", platz: "#ffd36b", park: "#7dff6a", laden: "#ff4fd0" };
+    var colors = { bank: "#ffc21a", ubahn: "#2f7dff", schule: "#ffffff", platz: "#ffd36b", park: "#7dff6a", laden: "#ff4fd0" };
     hud.drawMinimap = function (e, t, n, s, r, a, o) {
       orig(e, t, n, s, r, a, o);
       var c = hud.ctx, city = hud.city;
@@ -454,7 +565,7 @@
           c.fillText("U", 0, 0.3 / f);
         } else {
           c.fillStyle = colors[p.sbSchwabing] || "#fff";
-          c.beginPath(); c.arc(0, 0, 2.3 / f, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.arc(0, 0, (p.sbSchwabing === "bank" ? 3.4 : 2.3) / f, 0, Math.PI * 2); c.fill();
           c.strokeStyle = "rgba(10,16,30,.85)"; c.lineWidth = 0.8 / f; c.stroke();
         }
         c.restore();
@@ -485,7 +596,7 @@
           el.textContent = "";
           var tag = document.createElement("span");
           tag.className = "sb-loc-kind sb-loc-" + best.sbSchwabing;
-          tag.textContent = { ubahn: "U-Bahn", schule: "Gymnasium", platz: "Platz", park: "Park", laden: "Treffpunkt" }[best.sbSchwabing];
+          tag.textContent = { ubahn: "U-Bahn", schule: "Gymnasium", platz: "Platz", park: "Park", laden: "Treffpunkt", bank: "Bank" }[best.sbSchwabing];
           var nm = document.createElement("b"); nm.textContent = best.name;
           el.appendChild(tag); el.appendChild(nm);
         }
@@ -502,6 +613,7 @@
       "#sb-schwabing-loc.on{opacity:1;transform:translate(-50%,0)}" +
       "#sb-schwabing-loc .sb-loc-kind{font-size:11px;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 8px;background:#2f7dff;color:#fff}" +
       "#sb-schwabing-loc .sb-loc-schule{background:#2a8c86}#sb-schwabing-loc .sb-loc-platz{background:#c98a1b}#sb-schwabing-loc .sb-loc-park{background:#3c8a3a}#sb-schwabing-loc .sb-loc-laden{background:#d6339a}" +
+      "#sb-schwabing-loc .sb-loc-bank{background:linear-gradient(180deg,#ffe08a,#d99a1e);color:#1a1206}"+
       "@media (max-height:480px){#sb-schwabing-loc{bottom:128px;font-size:13px;padding:4px 12px 4px 5px}}" +
       "@media (max-width:520px){#sb-schwabing-loc{bottom:150px;font-size:13px}}";
     document.head.appendChild(s);
@@ -548,7 +660,15 @@
       } else {
         g = makeGroup(spot);
         if (spot.kind === "ubahn") buildUbahn(B, g, spot);
-        else if (spot.kind === "laden") {
+        else if (spot.kind === "bank") {
+          buildBank(B, g, spot);
+          var bn = NORMAL[spot.face];
+          // Gebäude inkl. Säulen (lokal z +2.2 .. -7.2), Goldbarren seitlich
+          var bx = spot.x - bn[0] * 2.5, bz = spot.z - bn[1] * 2.5;
+          var bhw = bn[0] !== 0 ? 4.7 : 5.6, bhd = bn[0] !== 0 ? 5.6 : 4.7;
+          solids.push({ minX: bx - bhw, maxX: bx + bhw, minZ: bz - bhd, maxZ: bz + bhd, h: 8 });
+          solids.push({ minX: spot.x + 3.7, maxX: spot.x + 4.9, minZ: spot.z + 2.15, maxZ: spot.z + 2.95, h: 2 });
+        } else if (spot.kind === "laden") {
           buildLaden(B, g, spot);
           var nn = NORMAL[spot.face];
           // Grundfläche des Pavillons (lokal z -0.2 .. -3.4) in Weltkoordinaten
