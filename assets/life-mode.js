@@ -1434,7 +1434,7 @@
       "#sb-life-panel header{display:flex;align-items:center;gap:12px;padding:14px 14px 10px 20px}#sb-life-panel h2{margin:0;flex:1;font-size:24px;line-height:1.15}",
       "#sb-life-panel .lf-money{font-size:20px;font-weight:800;color:#ffd35a;white-space:nowrap;font-variant-numeric:tabular-nums}",
       "#sb-life-panel .lf-x{width:44px;height:44px;padding:0;background:#ffffff1f;color:#fff;font-size:18px}",
-      "#sb-life-panel nav{flex:none;display:flex;gap:6px;padding:0 14px 10px;overflow-x:auto;touch-action:pan-x}#sb-life-panel nav[hidden]{display:none}",
+      "#sb-life-panel nav{flex:none;display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}#sb-life-panel nav[hidden]{display:none}",
       ".lf-tab{flex:1 0 auto;min-width:44px;min-height:44px;padding:8px 12px;background:#ffffff14;color:#f6f1ea;font-size:15px}.lf-tab[aria-pressed=true]{background:#b9ec6a;color:#14220c}",
       "#sb-life-panel .lf-body{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:4px 14px 18px;display:flex;flex-direction:column;gap:8px}",
       ".lf-body>*{flex:none}.lf-body h3{margin:12px 6px 0;font-size:15px;color:#ffd0bf}",
