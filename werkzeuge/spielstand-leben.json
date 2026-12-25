@@ -14,5 +14,12 @@
   "bewohner": {
     "zimt": { "punkte": 4, "thema": 2, "tipp": 1, "fertig": ["kuchen"], "lauf": { "id": "kostprobe", "schritt": 0, "n": 0 } },
     "brise": { "punkte": 0, "thema": 0, "tipp": 0, "fertig": [], "lauf": null }
+  },
+  "wald": {
+    "holz": 7,
+    "bauten": [{ "id": "zaun", "x": -150, "z": 310, "r": 1 }],
+    "haus": [{ "stufe": 2, "dach": 1 }, { "stufe": 0, "dach": 0 }, { "stufe": 0, "dach": 0 }, { "stufe": 0, "dach": 0 }],
+    "buch": ["reh", "igel"],
+    "fertig": false
   }
 }
