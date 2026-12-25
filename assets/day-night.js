@@ -81,10 +81,10 @@
 
   // ---------- Paletten (linear, vor Tonemapping) ----------
   const PAL = {
-    day:   { top: [0.16, 0.36, 0.78], hor: [0.58, 0.72, 0.9], glow: [1.0, 0.9, 0.7],
+    day:   { top: [0.07, 0.27, 0.82], hor: [0.52, 0.74, 0.96], glow: [1.0, 0.9, 0.7],
              fog: [0.66, 0.77, 0.9], sun: [1.0, 0.95, 0.86], hemiSky: [0.66, 0.76, 1.0], hemiGround: [0.5, 0.44, 0.36],
              shallow: [0.05, 0.5, 0.55], deep: [0.02, 0.26, 0.42] },
-    gold:  { top: [0.16, 0.16, 0.38], hor: [1.0, 0.42, 0.16], glow: [1.0, 0.5, 0.2],
+    gold:  { top: [0.2, 0.15, 0.46], hor: [1.0, 0.46, 0.18], glow: [1.0, 0.52, 0.22],
              fog: [0.95, 0.52, 0.32], sun: [1.0, 0.56, 0.26], hemiSky: [0.85, 0.58, 0.48], hemiGround: [0.5, 0.32, 0.22],
              shallow: [0.04, 0.42, 0.48], deep: [0.02, 0.22, 0.36] },
     night: { top: [0.006, 0.012, 0.04], hor: [0.035, 0.055, 0.12], glow: [0.4, 0.5, 0.8],
@@ -108,16 +108,53 @@
   const SKY_FRAG = [
     "varying vec3 vDir;",
     "uniform vec3 uSun; uniform vec3 uMoon; uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uGlow;",
-    "uniform float uNight; uniform float uSunVis; uniform float uTime;",
+    "uniform float uNight; uniform float uSunVis; uniform float uTime; uniform float uGold;",
     "float dnHash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }",
+    // weiches Rauschen aus 4 Oktaven (für Wolken)
+    "float dnNoise(vec3 p){",
+    "  vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);",
+    "  float a = dnHash(i), b = dnHash(i + vec3(1.0, 0.0, 0.0)), c = dnHash(i + vec3(0.0, 1.0, 0.0)), d = dnHash(i + vec3(1.0, 1.0, 0.0));",
+    "  float e = dnHash(i + vec3(0.0, 0.0, 1.0)), f2 = dnHash(i + vec3(1.0, 0.0, 1.0)), g = dnHash(i + vec3(0.0, 1.0, 1.0)), h = dnHash(i + vec3(1.0, 1.0, 1.0));",
+    "  return mix(mix(mix(a, b, f.x), mix(c, d, f.x), f.y), mix(mix(e, f2, f.x), mix(g, h, f.x), f.y), f.z);",
+    "}",
+    "float dnFbm(vec3 p){",
+    "  float s = 0.0, a = 0.5;",
+    "  for (int i = 0; i < 4; i++) { s += a * dnNoise(p); p = p * 2.03 + vec3(1.7, 9.2, 4.1); a *= 0.5; }",
+    "  return s;",
+    "}",
     "void main(){",
     "  vec3 d = normalize(vDir);",
     "  float h = clamp(d.y, 0.0, 1.0);",
-    "  vec3 col = mix(uHor, uTop, smoothstep(0.0, 0.6, pow(h, 0.75)));",
+    "  float t = pow(h, 0.6);",
+    "  vec3 col = mix(uHor, uTop, smoothstep(0.0, 0.5, t));",
+    "  col = mix(col, uTop, smoothstep(0.5, 1.0, t) * 0.5);",
+    "  col += uHor * 0.12 * (1.0 - smoothstep(0.0, 0.18, h));",
     "  if (d.y < 0.0) col = uHor * (1.0 + d.y * 0.7);",
     "  float sd = max(dot(d, uSun), 0.0);",
-    "  col += uGlow * (pow(sd, 6.0) * 0.28 + pow(sd, 48.0) * 0.45) * uSunVis;",
+    "  col += uGlow * (pow(sd, 5.0) * 0.3 + pow(sd, 48.0) * 0.45) * uSunVis;",
     "  col += vec3(1.25, 1.1, 0.9) * smoothstep(0.99925, 0.9997, sd) * 1.5 * uSunVis;",
+    // Wolken: über der Kuppel gestapelt, langsam ziehend, in zwei Größen
+    "  if (d.y > 0.015) {",
+    "    vec2 uv = d.xz / (d.y + 0.12);",
+    "    vec2 wind = vec2(uTime * 0.012, uTime * 0.005);",
+    "    vec2 q = uv * 0.55 + wind;",
+    "    float n1 = dnFbm(vec3(q, uTime * 0.01));",
+    "    vec2 q2 = uv * 1.6 + wind * 1.7 + vec2(7.3, 2.1);",
+    "    float n2 = dnFbm(vec3(q2, uTime * 0.015 + 3.0));",
+    "    float cover = 0.62 - 0.16 * uGold;",
+    "    float c1 = smoothstep(cover, cover + 0.2, n1);",
+    "    float c2 = smoothstep(cover + 0.06, cover + 0.3, n2) * 0.7;",
+    "    float cl = clamp(c1 + c2 * (1.0 - c1), 0.0, 1.0);",
+    "    cl *= smoothstep(0.015, 0.2, d.y);",
+    "    float lit = clamp((n1 - 0.45) * 3.0 + 0.55, 0.0, 1.0);",
+    "    vec3 shade = mix(vec3(0.62, 0.68, 0.82), vec3(0.55, 0.42, 0.55), uGold);",
+    "    shade = mix(shade, vec3(0.1, 0.12, 0.2), uNight);",
+    "    vec3 bright = mix(vec3(1.0, 1.0, 1.0), vec3(1.0, 0.7, 0.46), uGold);",
+    "    bright = mix(bright, vec3(0.16, 0.18, 0.28), uNight);",
+    "    bright += uGlow * sd * 0.35 * uSunVis;",
+    "    vec3 cc = mix(shade, bright, lit);",
+    "    col = mix(col, cc, cl * mix(0.85, 0.35, uNight));",
+    "  }",
     "  if (uNight > 0.01) {",
     "    vec3 p = d * 230.0; vec3 c = floor(p); float r = dnHash(c);",
     "    vec3 f = fract(p) - 0.5;",
@@ -139,9 +176,29 @@
     const C = R.Color, V = m.uniforms.uSun.value.constructor;
     m.uniforms.uMoon = { value: new V(0, 1, 0) };
     m.uniforms.uTop = { value: new C() }; m.uniforms.uHor = { value: new C() }; m.uniforms.uGlow = { value: new C() };
-    m.uniforms.uNight = { value: 0 }; m.uniforms.uSunVis = { value: 1 }; m.uniforms.uTime = { value: 0 };
+    m.uniforms.uNight = { value: 0 }; m.uniforms.uSunVis = { value: 1 }; m.uniforms.uTime = { value: 0 }; m.uniforms.uGold = { value: 0 };
     m.fragmentShader = SKY_FRAG;
     m.needsUpdate = true;
+    // Der sichtbare Himmel ist oft eine eigene Kuppel (z. B. vom Grafik-Modul): dort denselben Shader holen.
+    // Sucht laufend, denn das Grafik-Modul kann den Himmel später austauschen.
+    R.skyDomes = [];
+    function findDomes() {
+      let added = 0;
+      R.scene.traverse((o) => {
+        const mm = o.material;
+        if (!o.isMesh || o === sky || !mm || !mm.isShaderMaterial || !mm.uniforms || !mm.fragmentShader) return;
+        if (mm.fragmentShader.indexOf("dnFbm") >= 0) return;
+        if (mm.uniforms.uTop && mm.uniforms.uHor && mm.uniforms.uNight) {
+          mm.uniforms.uGold = { value: 0 };
+          mm.fragmentShader = SKY_FRAG;
+          mm.needsUpdate = true;
+          R.skyDomes.push(mm); added++;
+        }
+      });
+      return added;
+    }
+    findDomes();
+    setInterval(findDomes, 1000);
     R.sky = m;
   }
 
@@ -242,7 +299,29 @@
     if (!pts.length) return;
     R.lampPos = pts;
     R.haloTex = radialTex(1, 0, "255,214,150");
-    R.poolTex = radialTex(0.85, 0, "255,196,128");
+    R.poolTex = (() => {
+      const cv = document.createElement("canvas");
+      cv.width = cv.height = 128;
+      const c = cv.getContext("2d");
+      const warm = "255,196,128";
+      // weicher Rand: mehrere Stufen, dazu ein warm leuchtender Kern
+      const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, "rgba(" + warm + ",0.95)");
+      g.addColorStop(0.18, "rgba(" + warm + ",0.78)");
+      g.addColorStop(0.38, "rgba(" + warm + ",0.5)");
+      g.addColorStop(0.58, "rgba(" + warm + ",0.26)");
+      g.addColorStop(0.78, "rgba(" + warm + ",0.09)");
+      g.addColorStop(1, "rgba(" + warm + ",0)");
+      c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+      const k = c.createRadialGradient(64, 64, 0, 64, 64, 34);
+      k.addColorStop(0, "rgba(255,232,196,0.55)");
+      k.addColorStop(1, "rgba(255,232,196,0)");
+      c.fillStyle = k; c.fillRect(0, 0, 128, 128);
+      const t = new R.Tex(cv);
+      t.needsUpdate = true;
+      if (R.texColorSpace) t.colorSpace = R.texColorSpace;
+      return t;
+    })();
     const hg = new R.Plane(1, 1);
     R.halo = new R.IMesh(hg, additive(R.haloTex, 0), pts.length);
     R.halo.frustumCulled = false; R.halo.renderOrder = 5; R.halo.visible = false;
@@ -253,7 +332,7 @@
     R.pool.frustumCulled = false; R.pool.renderOrder = 4; R.pool.visible = false;
     const m = new R.M4();
     pts.forEach((p, i) => {
-      const s = p.small ? 4 : 10;
+      const s = p.small ? 6.5 : 19;
       m.makeScale(s, 1, s); m.setPosition(p.x, 0.33, p.z);
       R.pool.setMatrixAt(i, m);
     });
@@ -266,7 +345,7 @@
     const vis = k > 0.02;
     R.halo.visible = vis; R.pool.visible = vis;
     R.halo.material.opacity = 0.55 * k;
-    R.pool.material.opacity = 0.3 * k;
+    R.pool.material.opacity = 0.95 * k;
     if (!vis) return;
     if (!_hm.m) { _hm.m = new R.M4(); _hm.s = new R.V3(); _hm.p = new R.V3(); }
     const m = _hm.m;
@@ -440,6 +519,19 @@
       u.uNight.value = smooth(0.35, 0.95, n);
       u.uSunVis.value = smooth(-4, 2, f.e);
       u.uTime.value = game.visTime || 0;
+      u.uGold.value = gold;
+      for (const mm of R.skyDomes || []) {
+        const v = mm.uniforms;
+        if (v.uSun) v.uSun.value.set(sd[0], sd[1], sd[2]);
+        if (v.uMoon) v.uMoon.value.set(md[0], md[1], md[2]);
+        if (v.uTop) setRGB(v.uTop.value, pal("top"));
+        if (v.uHor) setRGB(v.uHor.value, pal("hor"));
+        if (v.uGlow) setRGB(v.uGlow.value, mix3(PAL.day.glow, PAL.gold.glow, gold));
+        if (v.uNight) v.uNight.value = smooth(0.35, 0.95, n);
+        if (v.uSunVis) v.uSunVis.value = smooth(-4, 2, f.e);
+        if (v.uTime) v.uTime.value = game.visTime || 0;
+        if (v.uGold) v.uGold.value = gold;
+      }
     }
     if (!R.water) patchWater(game);
     const w = game.world.water && game.world.water.uniforms;
@@ -453,7 +545,9 @@
       if (w.uDNWarm) w.uDNWarm.value = lerp(lerp(0.25, 1.0, gold), 0.0, n);
       if (w.uDNSpec) { const c = useSun ? mix3([1.3, 1.2, 1.0], [1.6, 1.05, 0.55], gold) : [0.7, 0.8, 1.05]; w.uDNSpec.value.set(c[0], c[1], c[2]); }
     }
-    if (R.clouds) { const c = mix3(mix3([0.95, 0.96, 1.0], [1.0, 0.62, 0.48], gold), [0.06, 0.07, 0.12], smooth(0.2, 0.9, n)); R.clouds.color.setRGB(c[0], c[1], c[2]); }
+    // Alte, harte 3D-Wolken aus: der neue Himmel malt seine eigenen weichen Wolken
+    if (!R.cloudMeshes) { R.cloudMeshes = []; R.scene.traverse((o) => { if (o.isInstancedMesh && o.geometry && o.geometry.type === "IcosahedronGeometry" && o.material && o.material.type === "MeshBasicMaterial") R.cloudMeshes.push(o); }); }
+    for (const cm of R.cloudMeshes) cm.visible = false;
     // Nachtbeleuchtung (beginnt in der Dämmerung)
     const lampK = smooth(0.12, 0.7, n);
     updateEmissive(lampK);

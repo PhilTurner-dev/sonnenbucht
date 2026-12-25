@@ -47,6 +47,8 @@
     if (!o.geometry || !o.material || Array.isArray(o.material)) return false;
     if (hasMorph(o.geometry)) return false;
     if (o.children && o.children.some(function (c) { return c.isMesh || c.isInstancedMesh; })) return false;
+    // Der Himmelkuppel-Shader (day-night.js) ändert zur Laufzeit seine Farben: niemals einbacken
+    if (o.material.isShaderMaterial && o.material.uniforms && o.material.uniforms.uSun) return false;
     return true;
   }
 
