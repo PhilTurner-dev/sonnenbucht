@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "geld": 777,
+  "energie": 64,
+  "job": "buero",
+  "quali": ["buero", "aufbau"],
+  "schichten": { "putz": 2, "buero": 5, "polizei": 0, "feuerwehr": 0, "fussball": 0 },
+  "raeuber": false,
+  "vorrat": {},
+  "gerichte": {},
+  "haus": { "typ": "wohnung", "platz": 2 },
+  "moebel": [{ "id": "bett", "x": 2, "z": 1, "r": 1, "e": 1 }, { "id": "lampe" }],
+  "tiere": { "futter": 3, "mit": 1, "tiere": [{ "id": 1, "art": "hund", "farbe": 0, "name": "Zimt", "satt": 60, "froh": 70 }] }
+}
