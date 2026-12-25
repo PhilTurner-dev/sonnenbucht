@@ -4,7 +4,8 @@ Jeder Bewohner ist eine Datei in `assets/bewohner/` mit reinen Daten, ohne Funkt
 
 1. Datei `assets/bewohner/<id>.js` anlegen (id: Kleinbuchstaben, Ziffern, Bindestrich).
 2. In `index.html` eine Zeile vor `bewohner.js` ergänzen.
-3. `node werkzeuge/pruefe-bewohner.js` ausführen. Erst wenn alles in Ordnung ist, ist der Bewohner fertig.
+3. `node werkzeuge/versionen.js` ausführen, auch nach jeder späteren Änderung. Das Skript trägt die Kennung der Datei in `index.html` ein.
+4. `node werkzeuge/pruefe-bewohner.js` ausführen. Erst wenn alles in Ordnung ist, ist der Bewohner fertig.
 
 ## Felder
 
