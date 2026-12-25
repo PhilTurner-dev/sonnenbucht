@@ -113,13 +113,20 @@
     ["Ein Radfahrer fährt im Dunkeln ohne Licht.", "Auf das Licht hinweisen", "Nichts sagen", "Hinterherrennen"]
   ];
 
+  // w/d = Breite und Tiefe, innen/boden = Farben je Etage, stil = Fassade (siehe houses.js). Ab 2 Etagen gibt es eine Dachterrasse.
   var HAEUSER = [
-    { id: "studio",     name: "Studio",             klasse: "Klein",  preis: 90,   w: 7,  d: 6.5, etagen: 1, wand: 0xf6d9c0, dach: 0xb5583f, form: "flach",  info: "1 Zimmer, gemütlich" },
-    { id: "wohnung",    name: "Kleine Wohnung",     klasse: "Klein",  preis: 160,  w: 8.5, d: 7.5, etagen: 2, wand: 0xcfe3ee, dach: 0x44698a, form: "flach",  info: "Mehr Platz, mit Dachterrasse" },
-    { id: "stadthaus",  name: "Stadthaus",          klasse: "Mittel", preis: 380,  w: 9,  d: 8.5, etagen: 3, wand: 0xe9c7a8, dach: 0x6d4a3a, form: "sattel", info: "3 Etagen mitten im Leben" },
-    { id: "familie",    name: "Einfamilienhaus",    klasse: "Mittel", preis: 520,  w: 11, d: 8.5, etagen: 2, wand: 0xfaf0dc, dach: 0xc04a35, form: "sattel", info: "Großes Wohnzimmer und Garten" },
-    { id: "villa-palme", name: "Villa Palmengarten", klasse: "Villa",  preis: 1200, w: 13, d: 9,   etagen: 2, wand: 0xffffff, dach: 0x2a8c86, form: "flach",  pool: true, info: "Mit Pool vor der Tür" },
-    { id: "villa-gold", name: "Villa Abendsonne",   klasse: "Villa",  preis: 1600, w: 14, d: 9.5, etagen: 3, wand: 0xffe2b8, dach: 0xd99a1e, form: "sattel", pool: true, info: "3 Etagen, Pool und viel Platz" }
+    { id: "studio", name: "Studio", klasse: "Klein", preis: 90, w: 7, d: 6.5, etagen: 1, wand: 0xf6d9c0, dach: 0xb5583f, form: "sattel", info: "1 Zimmer, gemütlich",
+      innen: [0xfbeedd], boden: [0xc99a68], stil: { rahmen: 0xffffff, laden: 0x3f8f86, tuer: 0x3f8f86, vorhang: 0xf2b8a0, kasten: true, fw: 1, fh: 1.3 } },
+    { id: "wohnung", name: "Kleine Wohnung", klasse: "Klein", preis: 160, w: 9, d: 8, etagen: 2, wand: 0xcfe3ee, dach: 0x44698a, form: "flach", info: "2 Etagen und Dachterrasse",
+      innen: [0xeaf4f8, 0xfde8d4], boden: [0xc99a68, 0xb58a63], stil: { rahmen: 0xffffff, tuer: 0xf2a33a, vorhang: 0xf5c878, gelaender: 0x44698a, markise: 0xf2a33a, modern: true, fw: 1.4, fh: 1.4 } },
+    { id: "stadthaus", name: "Stadthaus", klasse: "Mittel", preis: 380, w: 9.5, d: 9, etagen: 3, wand: 0xc97a5a, dach: 0x55403a, form: "sattel", info: "3 Etagen und Dachterrasse",
+      innen: [0xf6ead8, 0xdcead8, 0xe2e4f4], boden: [0xa9744a, 0xc99a68, 0xc99a68], stil: { rahmen: 0xfff4e2, band: 0xfff4e2, sockelfarbe: 0xe9d3b8, tuer: 0x2f5d50, vorhang: 0x8fb8a4, gelaender: 0x2f3a40, quader: true, kasten: true, fw: 1.1, fh: 1.7, sill: 0.65 } },
+    { id: "familie", name: "Einfamilienhaus", klasse: "Mittel", preis: 520, w: 11.5, d: 9, etagen: 2, wand: 0xfaf0dc, dach: 0xc04a35, form: "sattel", info: "2 große Etagen, Dachterrasse",
+      innen: [0xfff6e0, 0xdfeef6], boden: [0xb9814f, 0xd0a878], stil: { rahmen: 0xffffff, laden: 0x4a78a8, tuer: 0xc04a35, vorhang: 0x9cc0de, gelaender: 0xa9744a, kasten: true, saeulen: true, sockel: 0xa79a8a, fw: 1.2, fh: 1.4 } },
+    { id: "villa-palme", name: "Villa Palmengarten", klasse: "Villa", preis: 1200, w: 13.5, d: 9.5, etagen: 2, wand: 0xffffff, dach: 0x2a8c86, form: "flach", pool: true, info: "Glasfronten, Dachterrasse, Pool",
+      innen: [0xf4f8f6, 0xe4f1ec], boden: [0xd8c3a5, 0xc99a68], stil: { rahmen: 0x33424a, band: 0xe8efee, tuer: 0x2a8c86, vorhang: 0x9ad4cc, gelaender: 0x2a8c86, gross: true, modern: true, saeulen: true, sockel: 0xb9c4cc, fw: 1.5, fh: 1.6, sill: 0.7 } },
+    { id: "villa-gold", name: "Villa Abendsonne", klasse: "Villa", preis: 1600, w: 14.5, d: 9.5, etagen: 3, wand: 0xffe2b8, dach: 0xd98a2b, form: "sattel", pool: true, info: "3 Etagen, Dachterrasse, Pool",
+      innen: [0xfff1d6, 0xf7e0dc, 0xe0ecf4], boden: [0xe6d6bd, 0xa9744a, 0xc99a68], stil: { rahmen: 0xffffff, band: 0xffffff, tuer: 0x8a3f2a, vorhang: 0xe8b0a0, gelaender: 0xb5822c, gross: true, saeulen: true, quader: true, sockel: 0xcbb592, fw: 1.3, fh: 1.7, sill: 0.65 } }
   ];
 
   // Teile: [Breite, Höhe, Tiefe, x, y unten, z, Farbe]; Vorderseite zeigt nach −z. r = Platzbedarf (halbe Kante)
@@ -237,10 +244,11 @@
     s.vorrat = counts(raw.vorrat, ESSEN);
     s.gerichte = counts(raw.gerichte, REZEPTE);
     if (raw.haus && byId(HAEUSER, raw.haus.typ)) s.haus = { typ: raw.haus.typ, platz: byId(PLOTS, raw.haus.platz) ? raw.haus.platz : null };
+    var typ = s.haus && byId(HAEUSER, s.haus.typ), hoch = typ && typ.etagen > 1 ? typ.etagen : 0;
     if (Array.isArray(raw.moebel)) raw.moebel.slice(0, 80).forEach(function (m) {
       if (!m || !byId(MOEBEL, m.id)) return;
       var steht = s.haus && s.haus.platz && isFinite(m.x) && isFinite(m.z) && typeof m.x === "number" && typeof m.z === "number";
-      s.moebel.push(steht ? { id: m.id, x: clamp(m.x, -8, 8), z: clamp(m.z, -8, 8), r: int(m.r, 0, 0, 3) } : { id: m.id });
+      s.moebel.push(steht ? { id: m.id, x: clamp(m.x, -8, 8), z: clamp(m.z, -8, 8), r: int(m.r, 0, 0, 3), e: int(m.e, 0, 0, hoch) } : { id: m.id });
     });
     enforceRobberRule(s);
     return s;
@@ -263,7 +271,7 @@
   function stufe(s, id) { return Math.min(4, Math.floor((s.schichten[id] || 0) / 3)); }
   function lohn(s, id) { return Math.round(JOBS[id].lohn * (1 + 0.1 * stufe(s, id) + (s.quali.indexOf("aufbau") >= 0 ? 0.2 : 0))); }
 
-  var L = { gewaehlt: readLS(LS_MENU) === "1", aktiv: false, game: null, st: loadState(), nav: null, shift: null, bau: null, drinnen: false, tick: 0 };
+  var L = { gewaehlt: readLS(LS_MENU) === "1", aktiv: false, game: null, st: loadState(), nav: null, shift: null, bau: null, drinnen: false, etage: 0, lauf: null, y: 0, kamY: 0, sicht: null, tick: 0 };
   function save() { writeLS(LS_SAVE, JSON.stringify(L.st)); }
   function setMoney(n) {
     L.st.geld = clamp(Math.round(n), 0, 999999);
@@ -281,39 +289,16 @@
   // ====================================================================
   // 3D-Bausteine (Konstruktoren stammen aus der Szene, kein eigener three.js-Import)
   // ====================================================================
-  var K = {};
+  var H = window.__SB_HOUSES, K = null;
   function findProtos(scene) {
+    K = H.init(scene);
     scene.traverse(function (o) {
-      if (!K.Group && o.type === "Group") K.Group = o.constructor;
-      if (!o.geometry || !o.material || Array.isArray(o.material)) return;
-      var t = o.geometry.type, p = o.geometry.parameters || {};
-      if (!K.inst && o.isInstancedMesh && t === "BoxGeometry" && p.width === 1 && p.height === 1 && p.depth === 1 && o.material.type === "MeshLambertMaterial") K.inst = o;
-      if (!K.plane && !o.isInstancedMesh && t === "PlaneGeometry" && o.material.map && o.material.map.isCanvasTexture) K.plane = o;
+      if (!K.plane && !o.isInstancedMesh && o.geometry && o.geometry.type === "PlaneGeometry" && o.material && o.material.map && o.material.map.isCanvasTexture) K.plane = o;
     });
-    if (!K.Group || !K.inst || !K.plane) throw new Error("Vorlagen in der Szene fehlen");
-    K.Color = K.inst.material.color.constructor;
-    K.mat = plainMat(false);
-    K.dummy = new K.Group();
+    if (!K.plane) throw new Error("Vorlagen in der Szene fehlen");
   }
-  function plainMat(ghost) {
-    var m = K.inst.material.clone();
-    m.map = null; m.vertexColors = false; m.color.setHex(0xffffff);
-    if (m.emissive) m.emissive.setHex(0);
-    m.transparent = ghost; m.opacity = ghost ? 0.7 : 1;
-    return m;
-  }
-  // Teil: [Breite, Höhe, Tiefe, x, y unten, z, Farbe, Drehung x, Drehung z]
-  function boxes(list, mat) {
-    var im = new K.inst.constructor(K.inst.geometry, mat || K.mat, list.length), d = K.dummy, c = new K.Color();
-    list.forEach(function (b, i) {
-      d.position.set(b[3], b[4] + b[1] / 2, b[5]); d.rotation.set(b[7] || 0, 0, b[8] || 0); d.scale.set(b[0], b[1], b[2]);
-      d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, c.setHex(b[6]));
-    });
-    im.castShadow = im.receiveShadow = true;
-    im.userData.sbPerfSkip = true;
-    return im;
-  }
-  function drop(o) { if (!o) return; if (o.parent) o.parent.remove(o); if (o.isInstancedMesh) o.dispose(); }
+  function boxes(list, mat) { return H.boxes(list, mat); }
+  function drop(o) { H.drop(o); }
 
   var FONT = "'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif";
   function sign(text, w, h, x, y, z, ry, bg) {
@@ -370,10 +355,11 @@
         var fx = o.x + s * (1.7 + seite / 2);
         p.push([seite - 0.7, 1.9, 0.1, fx, GROUND + 0.75, FRONT - 0.04, hell], [seite - 0.95, 1.65, 0.1, fx, GROUND + 0.87, FRONT - 0.09, glas]);
       });
-      for (var y = 5.6; y + 1.6 < o.h; y += 2.9) {
-        var n = Math.floor(o.w / 2.8);
-        for (var i = 0; i < n; i++) p.push([1.5, 1.5, 0.1, x0 + (i + 0.5) * o.w / n, GROUND + y, FRONT - 0.05, glas]);
-      }
+      // Obergeschosse rundum mit gerahmten Fenstern; vorne bleibt Platz für das Namensschild
+      var stock = Math.floor((o.h - 0.4) / H.LH), schild = Math.min(o.w - 1.2, 9) / 2 + 0.7;
+      H.fassade(p, o.x, GROUND + 0.1, cz, o.w, o.d, stock, -1, { rahmen: hell, band: o.akzent, fw: 1.4, fh: 1.5, modern: true, ohneBand: true }, function (s, e, u) {
+        return s === 0 && (e === 0 || (e === 1 && (id === "feuerwache" || Math.abs(u) < schild)));
+      });
       // Vordach
       p.push([Math.min(o.w - 1, 9), 0.16, 1.5, o.x, GROUND + 3.0, FRONT - 0.7, o.akzent]);
       solids.push({ minX: x0, maxX: x0 + o.w, minZ: FRONT, maxZ: FRONT + o.d, h: o.h });
@@ -442,97 +428,163 @@
   }
 
   // ---------- Eigenes Haus ----------
-  // Außen: hohle Wände mit Türöffnung und Dach. Drinnen wird die Hülle ausgeblendet und durch halbhohe Wände
-  // ersetzt, damit die Kamera frei bleibt und man beim Einrichten alles sieht.
-  var HOME = { group: null, shell: null, low: null, furn: null, walls: [], furnSolids: [] };
+  // Die Teile kommen aus houses.js. Drinnen sieht man alles bis zur eigenen Etage; Wände, vor denen die Kamera
+  // steht, werden niedrig. Kollision gibt es immer nur für die aktuelle Etage (oder den Treppenlauf).
+  // L.etage = Etage (0 = Erdgeschoss, letzte = Dachterrasse), L.lauf = Treppenlauf oder null, L.y = Höhe der Figur.
+  var HOME = { group: null, teile: null, out: null, fl: null, glas: null, furn: null, base: null, seiten: [], solids: [] };
   function homeInfo() {
     var h = L.st.haus;
     if (!h || !h.platz) return null;
     return { typ: byId(HAEUSER, h.typ), plot: byId(PLOTS, h.platz) };
   }
-  function wallParts(t, f, h, farbe) {
-    var hw = t.w / 2, hd = t.d / 2, seg = (t.w - 1.8) / 2, dz = 0.25;
-    return [[t.w, h, dz, 0, 0, -f * (hd - dz / 2), farbe], [dz, h, t.d, -hw + dz / 2, 0, 0, farbe], [dz, h, t.d, hw - dz / 2, 0, 0, farbe],
-      [seg, h, dz, -(0.9 + seg / 2), 0, f * (hd - dz / 2), farbe], [seg, h, dz, 0.9 + seg / 2, 0, f * (hd - dz / 2), farbe]];
-  }
+  function etagenName(t, e) { return e === 0 ? "Erdgeschoss" : e >= t.etagen ? "Dachterrasse" : e + ". Stock"; }
   function buildHome(g) {
     var scene = g.world.scene, i = homeInfo();
-    [HOME.shell, HOME.low, HOME.furn, HOME.base].forEach(drop); drop(HOME.group);
-    HOME.group = HOME.shell = HOME.low = HOME.furn = HOME.base = null;
+    [HOME.out, HOME.fl, HOME.glas, HOME.furn, HOME.base].concat(HOME.seiten).forEach(drop); drop(HOME.group);
+    HOME.group = HOME.out = HOME.fl = HOME.glas = HOME.furn = HOME.base = null; HOME.seiten = [];
     PLOTS.forEach(function (q) { L.plotSigns[q.id].visible = !(i && i.plot === q); });
-    if (!i) { HOME.walls = setSolids(g, HOME.walls.concat(HOME.furnSolids), []); HOME.furnSolids = []; L.drinnen = false; return; }
-    var t = i.typ, q = i.plot, f = q.f, hw = t.w / 2, hd = t.d / 2, H = 3, glas = 0x2f5f7c, hell = 0xfff8ec;
+    L.drinnen = false; L.etage = 0; L.lauf = null; L.y = 0; L.sicht = null;
+    if (!i) { HOME.solids = setSolids(g, HOME.solids, []); return; }
+    var t = i.typ, q = i.plot, f = q.f, hw = t.w / 2, hd = t.d / 2, T = HOME.teile = H.wohnhaus(t, f);
     var grp = HOME.group = new K.Group(); grp.position.set(q.x, FLOOR, q.z); scene.add(grp);
-    // Boden, Matte, Garten
-    var base = [[t.w, 0.05, t.d, 0, 0, 0, 0xc99a68], [1.6, 0.03, 0.8, 0, 0.05, f * (hd + 0.6), t.dach]];
-    [-1, 1].forEach(function (s) { base.push([0.8, 0.7, 0.8, s * (hw - 0.6), 0, f * (hd + 0.8), 0x3c8a3a], [0.5, 0.25, 0.5, s * (hw - 0.6), 0.7, f * (hd + 0.8), 0xff7fb0]); });
-    if (t.pool) base.push([5.4, 0.12, 2.9, -5.2, 0, f * (hd + 2.4), 0xffffff], [4.9, 0.14, 2.4, -5.2, 0, f * (hd + 2.4), 0x2fb6c9]);
-    HOME.base = boxes(base); grp.add(HOME.base);
-    // Hülle
-    var sh = wallParts(t, f, H, t.wand), seg = (t.w - 1.8) / 2;
-    sh.push([1.8, 0.7, 0.25, 0, 2.3, f * (hd - 0.125), t.wand], [2.1, 0.16, 0.9, 0, 2.35, f * (hd + 0.4), t.dach], [t.w, 0.12, t.d, 0, H, 0, hell]);
+    // Vorgarten: Plattenweg, Blumenkübel, Briefkasten, Zaun, Pool
+    var base = [], zaun = t.stil.laden || t.stil.gelaender || 0xffffff;
+    for (var k = 0; k < 4; k++) base.push([1.5, 0.05, 0.8, k % 2 ? 0.08 : -0.08, 0, f * (hd + 1.7 + k * 1.02), 0xd8cdb8]);
+    [-1, 1].forEach(function (s) { base.push([0.8, 0.6, 0.8, s * 2.1, 0, f * (hd + 0.7), 0xc9683f], [0.7, 0.35, 0.7, s * 2.1, 0.55, f * (hd + 0.7), 0x3c8a3a], [0.4, 0.22, 0.4, s * 2.1, 0.86, f * (hd + 0.7), 0xff7fb0]); });
+    base.push([0.1, 1, 0.1, 1.5, 0, f * 8.4, 0x7d5330], [0.34, 0.32, 0.5, 1.5, 1, f * 8.4, t.dach]);
     [-1, 1].forEach(function (s) {
-      var fx = s * (0.9 + seg / 2);
-      sh.push([seg * 0.62, 1.4, 0.08, fx, 0.9, f * (hd + 0.03), hell], [seg * 0.62 - 0.24, 1.16, 0.08, fx, 1.02, f * (hd + 0.06), glas]);
-      sh.push([0.08, 1.2, 1.8, s * (hw + 0.03), 1, 0, glas]);
+      for (var z = 0; z < 12; z++) base.push([0.08, 0.8, 0.14, s * 8.6, 0, -8.2 + z * 1.49, 0xffffff]);
+      [0.3, 0.6].forEach(function (y) { base.push([0.05, 0.1, 16.6, s * 8.6, y, 0, 0xffffff]); });
+      for (var x = 0; x < 5; x++) base.push([0.14, 0.8, 0.08, s * (2.4 + x * 1.5), 0, f * 8.6, 0xffffff]);
+      [0.3, 0.6].forEach(function (y) { base.push([6.2, 0.1, 0.05, s * 5.5, y, f * 8.6, 0xffffff]); });
+      base.push([0.24, 1.05, 0.24, s * 2.3, 0, f * 8.6, zaun]);
     });
-    for (var e = 1; e < t.etagen; e++) {
-      var sf = 1 - 0.07 * (t.form === "flach" ? e : 0), ew = t.w * sf, ed = t.d * sf, y = H + 0.12 + (e - 1) * 2.8, n = Math.floor(ew / 2.4);
-      sh.push([ew, 2.68, ed, 0, y, 0, t.wand], [ew + 0.2, 0.12, ed + 0.2, 0, y + 2.68, 0, hell]);
-      for (var k = 0; k < n; k++) [-1, 1].forEach(function (s) { sh.push([1.1, 1.3, 0.08, -ew / 2 + (k + 0.5) * ew / n, y + 0.75, s * (ed / 2 + 0.03), glas]); });
+    if (t.pool) {
+      base.push([5.4, 0.12, 2.9, -5.2, 0, f * (hd + 2.4), 0xffffff], [4.9, 0.14, 2.4, -5.2, 0, f * (hd + 2.4), 0x2fb6c9]);
+      [[4.4, 0], [6.2, 1]].forEach(function (b) { base.push([0.75, 0.16, 1.9, b[0], 0.2, f * (hd + 2.2), 0xffffff], [0.75, 0.12, 0.7, b[0], 0.42, f * (hd + 1.5), t.dach, -f * 0.7], [0.65, 0.2, 1.7, b[0], 0, f * (hd + 2.2), 0x9a6a42]); });
     }
-    var top = H + 0.12 + (t.etagen - 1) * 2.8;
-    if (t.form === "sattel") {
-      var a = 0.6, len = (hd + 0.5) / Math.cos(a), rh = Math.tan(a) * hd;
-      for (var l = 0; l < 6; l++) sh.push([t.w - 0.1, rh / 6 + 0.02, t.d * (1 - (l + 0.9) / 6), 0, top + l * rh / 6, 0, t.wand]);
-      [-1, 1].forEach(function (s) { sh.push([t.w + 0.8, 0.22, len, 0, top + rh / 2 - 0.12, s * (hd + 0.5) / 2, t.dach, s * a]); });
-      sh.push([0.7, 1.5, 0.7, hw * 0.55, top + rh * 0.55, -f * hd * 0.35, 0x9a5a44]);
-    } else {
-      sh.push([t.w + 0.5, 0.3, t.d + 0.5, 0, top, 0, t.dach]);
-    }
-    HOME.shell = boxes(sh); grp.add(HOME.shell);
-    HOME.low = boxes(wallParts(t, f, 0.95, hell)); grp.add(HOME.low);
-    var walls = wallParts(t, f, H, 0).map(function (b) {
-      return { minX: q.x + b[3] - b[0] / 2, maxX: q.x + b[3] + b[0] / 2, minZ: q.z + b[5] - b[2] / 2, maxZ: q.z + b[5] + b[2] / 2, h: H };
-    });
-    HOME.walls = setSolids(g, HOME.walls, walls);
-    L.drinnen = null;
+    HOME.base = boxes(base);
+    HOME.out = boxes(T.out); HOME.fl = boxes(T.fl);
+    if (!HOME.glasMat) { HOME.glasMat = H.material(0.38); HOME.glasMat.depthWrite = false; }
+    HOME.glas = boxes(T.glas, HOME.glasMat); HOME.glas.castShadow = false;
+    [HOME.base, HOME.out, HOME.fl, HOME.glas].forEach(function (o) { grp.add(o); });
+    raeumeTreppe(t);
     buildFurniture(g);
+    zeigeEtage(null);
+  }
+  // Ältere Spielstände kennen keine Treppe: Was jetzt im Weg stünde, wandert ins Lager.
+  function raeumeTreppe(t) {
+    var n = 0;
+    L.st.moebel.forEach(function (m) {
+      if (m.x === undefined) return;
+      var fp = footprint(byId(MOEBEL, m.id), m.r);
+      if (!imWeg(t, m.e || 0, m.x, m.z, fp[0], fp[1], byId(MOEBEL, m.id).flach)) return;
+      delete m.x; delete m.z; delete m.r; delete m.e; n++;
+    });
+    if (n) { save(); setTimeout(function () { toast(n === 1 ? "Ein Möbelstück stand der Treppe im Weg und ist jetzt im Lager." : n + " Möbel standen der Treppe im Weg und sind jetzt im Lager."); }, 3500); }
+  }
+  // Treppe mit Zugängen, Haustür und eingebaute Dinge bleiben frei
+  function imWeg(t, e, x, z, a, c, flach) {
+    var m = H.masse(t), f = homeInfo().plot.f;
+    var hits = function (hx, hz, ha, hc) { return Math.abs(x - hx) < a + ha - 0.02 && Math.abs(z - f * hz) < c + hc - 0.02; };
+    if (m.treppe && hits((m.xa + m.xi) / 2, 0, (m.xi - m.xa) / 2 + 0.06, m.zu + (flach ? 0 : 1))) return true;
+    if (flach) return false;
+    if (e === 0 && hits(0, m.hd - 0.7, 0.9, 0.7)) return true;
+    return H.fest(t).some(function (q) { return q.e === e && hits(q.x, q.z, q.a, q.c); });
   }
   function footprint(def, r) { return r % 2 ? [def.r[1], def.r[0]] : def.r; }
   function buildFurniture(g) {
     drop(HOME.furn); HOME.furn = null;
-    var i = homeInfo(), parts = [], solids = [];
+    var i = homeInfo(), parts = [], bis = L.sicht === null ? 99 : L.sicht;
     if (i) L.st.moebel.forEach(function (m) {
-      if (m.x === undefined) return;
-      var def = byId(MOEBEL, m.id), fp = footprint(def, m.r);
-      def.teile.forEach(function (b) { parts.push(turned(b, m)); });
-      if (!def.flach) solids.push({ minX: i.plot.x + m.x - fp[0], maxX: i.plot.x + m.x + fp[0], minZ: i.plot.z + m.z - fp[1], maxZ: i.plot.z + m.z + fp[1], h: 1 });
+      if (m.x === undefined || (m.e || 0) > bis) return;
+      byId(MOEBEL, m.id).teile.forEach(function (b) { parts.push(turned(b, m)); });
     });
     if (parts.length) { HOME.furn = boxes(parts); HOME.group.add(HOME.furn); }
-    HOME.furnSolids = setSolids(g, HOME.furnSolids, solids);
+    homeSolids(g);
+  }
+  // Kollision der aktuellen Etage: Wände, Tür nur unten, Treppengeländer, Möbel
+  function homeSolids(g) {
+    var i = homeInfo(), out = [];
+    if (i) {
+      var t = i.typ, f = i.plot.f, m = H.masse(t), e = L.etage, lauf = L.lauf, hoch = L.drinnen ? 0.95 : m.n * H.LH;
+      var add = function (x1, x2, z1, z2) {
+        var za = f > 0 ? z1 : -z2, zb = f > 0 ? z2 : -z1;
+        out.push({ minX: i.plot.x + x1, maxX: i.plot.x + x2, minZ: i.plot.z + za, maxZ: i.plot.z + zb, h: hoch });
+      };
+      add(-m.hw, m.hw, -m.hd, -m.hd + 0.25); add(-m.hw, -m.hw + 0.25, -m.hd, m.hd); add(m.hw - 0.25, m.hw, -m.hd, m.hd);
+      if (e === 0 && !lauf) { add(-m.hw, -0.9, m.hd - 0.25, m.hd); add(0.9, m.hw, m.hd - 0.25, m.hd); } else add(-m.hw, m.hw, m.hd - 0.25, m.hd);
+      if (m.treppe) {
+        add(m.xi - 0.05, m.xi + 0.05, -m.zu, m.zu);
+        if (lauf === null && e === 0) add(-m.hw, m.xi, -m.zu, -m.zu + 0.1);
+        if (lauf === null && e === m.n) add(-m.hw, m.xi, m.zu - 0.1, m.zu);
+      }
+      // Gartenzaun, vorne mit Tor
+      [[-8.65, -8.55, -8.2, 8.65], [8.55, 8.65, -8.2, 8.65], [-8.6, -2.3, 8.55, 8.65], [2.3, 8.6, 8.55, 8.65]].forEach(function (b) { add(b[0], b[1], b[2], b[3]); out[out.length - 1].h = 0.8; });
+      if (lauf === null) {
+        H.fest(t).forEach(function (q) { if (q.e === e) add(q.x - q.a, q.x + q.a, q.z - q.c, q.z + q.c); });
+        L.st.moebel.forEach(function (q) {
+          var def = byId(MOEBEL, q.id);
+          if (q.x === undefined || def.flach || (q.e || 0) !== e) return;
+          var fp = footprint(def, q.r);
+          out.push({ minX: i.plot.x + q.x - fp[0], maxX: i.plot.x + q.x + fp[0], minZ: i.plot.z + q.z - fp[1], maxZ: i.plot.z + q.z + fp[1], h: 1 });
+        });
+      }
+    }
+    HOME.solids = setSolids(g, HOME.solids, out);
+  }
+  // Sichtbare Etage umschalten; null = Ansicht von außen
+  function zeigeEtage(e) {
+    var T = HOME.teile, i = homeInfo(), innen = e !== null;
+    HOME.seiten.forEach(drop); HOME.seiten = [];
+    HOME.out.count = innen ? T.outBis[Math.min(e, T.m.n)] : T.out.length;
+    HOME.fl.count = innen ? T.flBis[e] : T.fl.length;
+    HOME.glas.count = innen ? T.glasBis[Math.min(e, T.m.n)] : T.glas.length;
+    [HOME.out, HOME.fl, HOME.glas].forEach(function (o) { o.visible = o.count > 0; });
+    if (innen && e < T.m.n) for (var s = 0; s < 4; s++) {
+      var voll = [], tief = [];
+      H.wandseite(i.typ, i.plot.f, s, e, voll, null); H.wandNiedrig(i.typ, i.plot.f, s, e, tief);
+      voll = boxes(voll); tief = boxes(tief); tief.visible = false;
+      HOME.seiten.push(voll, tief); HOME.group.add(voll); HOME.group.add(tief);
+    }
+    L.sicht = e;
+    buildFurniture(L.game);
+  }
+  // Jede Kamerabewegung: Wände zwischen Kamera und Raum absenken
+  function cutaway(g) {
+    if (!HOME.seiten.length) return;
+    var i = homeInfo(), m = HOME.teile.m, c = g.camera.position, x = c.x - i.plot.x, z = (c.z - i.plot.z) * i.plot.f;
+    [z > m.hd - 0.6, z < -m.hd + 0.6, x < -m.hw + 0.6, x > m.hw - 0.6].forEach(function (weg, s) { HOME.seiten[s * 2].visible = !weg; HOME.seiten[s * 2 + 1].visible = weg; });
   }
   // Vierteldrehungen: Grundfläche tauschen und Position mitdrehen
   function turned(b, m) {
     var r = m.r || 0, x = b[3], z = b[5];
     for (var k = 0; k < r; k++) { var t = x; x = z; z = -t; }
-    return [r % 2 ? b[2] : b[0], b[1], r % 2 ? b[0] : b[2], m.x + x, b[4] + 0.05, m.z + z, b[6]];
+    return [r % 2 ? b[2] : b[0], b[1], r % 2 ? b[0] : b[2], m.x + x, b[4] + 0.05 + (m.e || 0) * H.LH, m.z + z, b[6]];
   }
   function updateInside(g) {
-    var i = homeInfo(), p = g.player, inside = false;
-    if (i && !p.car) inside = Math.abs(p.x - i.plot.x) < i.typ.w / 2 && Math.abs(p.z - i.plot.z) < i.typ.d / 2;
-    if (inside === L.drinnen || !i) return;
+    var i = homeInfo(), p = g.player;
+    if (!i) return;
+    var m = HOME.teile.m, x = p.x - i.plot.x, z = (p.z - i.plot.z) * i.plot.f, inside = !p.car && Math.abs(x) < m.hw && Math.abs(z) < m.hd;
+    var alt = L.etage + "|" + L.lauf + "|" + L.drinnen;
+    if (!inside) { L.etage = 0; L.lauf = null; L.y = 0; }
+    else {
+      var auf = m.treppe && x < m.xi && Math.abs(z) < m.zu, k = clamp((m.zu - z) / H.LAUF, 0, 1);
+      if (L.lauf === null && auf) L.lauf = clamp(z > 0 ? L.etage : L.etage - 1, 0, m.n - 1);
+      else if (L.lauf !== null && !auf) { L.etage = L.lauf + (k > 0.5 ? 1 : 0); L.lauf = null; }
+      L.y = H.FB + H.LH * (L.lauf === null ? L.etage : L.lauf + k);
+    }
     L.drinnen = inside;
-    HOME.shell.visible = !inside; HOME.low.visible = inside;
-    // Halbhohe Wände: unter 2,2 m weicht die Kamera nicht aus
-    HOME.walls.forEach(function (w) { w.h = inside ? 0.95 : 3; });
     if (!inside && L.bau) stopBau();
+    var sicht = !inside ? null : L.lauf === null ? L.etage : L.lauf + (k > 0.6 ? 1 : 0);
+    if (sicht !== L.sicht) zeigeEtage(sicht);
+    else if (alt !== L.etage + "|" + L.lauf + "|" + inside) homeSolids(g);
   }
   function nearFurniture(g, ids, rad) {
     var i = homeInfo(), best = null, bd = rad;
     if (!i || !L.drinnen) return null;
     L.st.moebel.forEach(function (m) {
-      if (m.x === undefined || ids.indexOf(m.id) < 0) return;
+      if (m.x === undefined || L.lauf !== null || (m.e || 0) !== L.etage || ids.indexOf(m.id) < 0) return;
       var fp = footprint(byId(MOEBEL, m.id), m.r);
       var d = Math.hypot(Math.max(0, Math.abs(g.player.x - i.plot.x - m.x) - fp[0]), Math.max(0, Math.abs(g.player.z - i.plot.z - m.z) - fp[1]));
       if (d < bd) { bd = d; best = m; }
@@ -547,8 +599,8 @@
     if (!L.drinnen) { toast("Geh dafür in dein Haus."); return; }
     stopBau();
     L.bau = { m: entry, r: entry.r || 0, ok: false, x: 0, z: 0 };
-    if (entry.x !== undefined) { delete entry.x; delete entry.z; delete entry.r; buildFurniture(g); save(); }
-    L.bau.mat = plainMat(true);
+    if (entry.x !== undefined) { delete entry.x; delete entry.z; delete entry.r; delete entry.e; buildFurniture(g); save(); }
+    L.bau.mat = H.material(0.7);
     updateBau(g);
   }
   function stopBau() {
@@ -556,31 +608,31 @@
     drop(L.bau.mesh); L.bau.mat.dispose(); L.bau = null;
   }
   function updateBau(g) {
-    var b = L.bau, i = homeInfo(), def = byId(MOEBEL, b.m.id), fp = footprint(def, b.r), t = i.typ, f = i.plot.f;
+    var b = L.bau, i = homeInfo(), def = byId(MOEBEL, b.m.id), fp = footprint(def, b.r), t = i.typ;
     var dist = Math.max(fp[0], fp[1]) + 0.9, lx = t.w / 2 - 0.3 - fp[0], lz = t.d / 2 - 0.3 - fp[1];
     var snap = function (v) { return Math.round(v * 4) / 4; };
     b.x = clamp(snap(g.player.x + Math.sin(g.viewYaw) * dist - i.plot.x), -lx, lx);
     b.z = clamp(snap(g.player.z + Math.cos(g.viewYaw) * dist - i.plot.z), -lz, lz);
     var hits = function (x, z, a, c) { return Math.abs(b.x - x) < fp[0] + a - 0.02 && Math.abs(b.z - z) < fp[1] + c - 0.02; };
-    b.ok = def.flach || !(hits(0, f * (t.d / 2 - 0.7), 0.9, 0.7) || hits(g.player.x - i.plot.x, g.player.z - i.plot.z, 0.42, 0.42) ||
+    b.ok = L.lauf === null && !imWeg(t, L.etage, b.x, b.z, fp[0], fp[1], def.flach) && (!!def.flach || !(hits(g.player.x - i.plot.x, g.player.z - i.plot.z, 0.42, 0.42) ||
       L.st.moebel.some(function (m) {
-        if (m.x === undefined || byId(MOEBEL, m.id).flach) return false;
+        if (m.x === undefined || (m.e || 0) !== L.etage || byId(MOEBEL, m.id).flach) return false;
         var o = footprint(byId(MOEBEL, m.id), m.r);
         return hits(m.x, m.z, o[0], o[1]);
-      }));
+      })));
     if (b.mr !== b.r) {
       drop(b.mesh); b.mr = b.r;
       b.mesh = boxes(def.teile.map(function (q) { return turned(q, { x: 0, z: 0, r: b.r }); }), b.mat);
       b.mesh.castShadow = false;
       HOME.group.add(b.mesh);
     }
-    b.mesh.position.set(b.x, 0.02, b.z);
+    b.mesh.position.set(b.x, 0.02 + L.etage * H.LH, b.z);
     b.mat.color.setHex(b.ok ? 0xffffff : 0xff5a5a);
   }
   function placeBau() {
     var b = L.bau;
     if (!b.ok) { toast("Hier ist kein Platz."); return; }
-    b.m.x = b.x; b.m.z = b.z; b.m.r = b.r;
+    b.m.x = b.x; b.m.z = b.z; b.m.r = b.r; b.m.e = L.etage;
     stopBau(); buildFurniture(L.game); save(); sound("pickup");
     toast(byId(MOEBEL, b.m.id).name + " steht!");
   }
@@ -614,7 +666,7 @@
       it.mesh.position.set(q.x, 0, q.z); g.world.scene.add(it.mesh); s.items.push(it);
     });
     if (kind === "raeuber") for (var k = 0; k < 2; k++) {
-      var m = plainMat(true); m.opacity = 0.45; if (m.emissive) m.emissive.setHex(0x806a10);
+      var m = H.material(0.45); if (m.emissive) m.emissive.setHex(0x806a10);
       var li = { mesh: boxes([[4.4, 0.04, 4.4, 0, GROUND + 0.08, 0, 0xffe14a]], m), mat: m, cx: o.x + (k ? 16 : -16), cz: k ? 218 : 240, a: k * 3 };
       li.mesh.castShadow = false; g.world.scene.add(li.mesh); s.lights.push(li);
     }
@@ -984,13 +1036,23 @@
     var w = t.w * 7.4, eh = 19, hh = t.etagen * eh, x = 64 - w / 2, y = 102 - hh;
     g.fillStyle = "#8fd0ea"; g.fillRect(0, 0, 128, 112); g.fillStyle = "#7cb35f"; g.fillRect(0, 98, 128, 14);
     g.fillStyle = hex(t.wand); g.fillRect(x, y, w, hh);
-    g.fillStyle = hex(t.dach);
-    if (t.form === "sattel") { g.beginPath(); g.moveTo(x - 5, y); g.lineTo(64, y - 22); g.lineTo(x + w + 5, y); g.fill(); } else g.fillRect(x - 3, y - 5, w + 6, 6);
+    var hell = hex(t.stil.rahmen);
+    if (t.etagen < 2) { g.fillStyle = hex(t.dach); g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 6, y - 20); g.lineTo(x + w - 6, y - 20); g.lineTo(x + w + 5, y); g.fill(); }
+    else {
+      // Dachterrasse: Pergola, Geländer, Ziegelkranz
+      g.fillStyle = "#ffffff"; g.fillRect(x + w - 32, y - 22, 28, 2); [30, 6].forEach(function (d) { g.fillRect(x + w - d, y - 22, 2, 18); });
+      g.fillStyle = "#3c8a3a"; g.fillRect(x + 5, y - 13, 6, 8);
+      g.fillStyle = hex(t.form === "sattel" ? t.dach : t.stil.gelaender);
+      if (t.form === "sattel") { g.beginPath(); g.moveTo(x - 5, y + 1); g.lineTo(x, y - 8); g.lineTo(x + w, y - 8); g.lineTo(x + w + 5, y + 1); g.fill(); }
+      else { g.fillRect(x, y - 9, w, 2); for (var b = 0; b <= 8; b++) g.fillRect(x + b * (w - 1) / 8, y - 9, 1, 9); g.fillStyle = hex(t.dach); g.fillRect(x - 3, y - 1, w + 6, 3); }
+    }
     for (var e = 0; e < t.etagen; e++) for (var k = 0, n = Math.max(2, Math.floor(w / 20)); k < n; k++) {
       var fx = x + (k + 0.5) * w / n - 5; if (!e && Math.abs(fx + 5 - 64) < 10) continue;
-      g.fillStyle = "#2f5f7c"; g.fillRect(fx, 102 - (e + 1) * eh + 5, 10, 9);
+      var fy = 102 - (e + 1) * eh + 5;
+      if (t.stil.laden) { g.fillStyle = hex(t.stil.laden); g.fillRect(fx - 4, fy, 18, 9); }
+      g.fillStyle = hell; g.fillRect(fx - 1, fy - 1, 12, 11); g.fillStyle = "#5fa8c8"; g.fillRect(fx, fy, 10, 9); g.fillStyle = hell; g.fillRect(fx + 4.5, fy, 1, 9);
     }
-    g.fillStyle = "#6d4a3a"; g.fillRect(59, 87, 10, 15);
+    g.fillStyle = hell; g.fillRect(57, 85, 14, 17); g.fillStyle = hex(t.stil.tuer); g.fillRect(59, 87, 10, 15);
     if (t.pool) { g.fillStyle = "#2fb6c9"; g.fillRect(8, 103, 40, 6); }
     return c;
   }
@@ -1119,7 +1181,7 @@
       else if (!L.drinnen) b.append(h("p", { cls: "lf-note", text: "Geh in dein Haus, um Möbel aufzustellen." }));
       st.moebel.forEach(function (m) {
         var d = byId(MOEBEL, m.id), steht = m.x !== undefined;
-        b.append(row(d.icon, d.name, steht ? "Steht im Haus" : "Im Lager", L.drinnen ? h("button", { cls: "lf-btn", text: steht ? "Umstellen" : "Aufstellen", on: function () { startBau(m); } }) : null));
+        b.append(row(d.icon, d.name, steht ? "Steht hier: " + etagenName(i.typ, m.e || 0) : "Im Lager", L.drinnen ? h("button", { cls: "lf-btn", text: steht ? "Umstellen" : "Aufstellen", on: function () { startBau(m); } }) : null));
       });
     }
   };
@@ -1148,6 +1210,7 @@
     }
     if (nearFurniture(g, ["herd"], 1.3)) return { label: "Kochen", fn: openStove };
     if (nearFurniture(g, ["bett"], 1.1)) return { label: "Schlafen", fn: sleep };
+    if (L.lauf !== null) return null;
     if (L.drinnen) return { label: "Einrichten", fn: function () { openPhone("zuhause"); } };
     var best = null, bd = 2.9;
     Object.keys(ORTE).forEach(function (id) { var d = Math.hypot(p.x - ORTE[id].x, p.z - DOOR_Z); if (d < bd) { bd = d; best = id; } });
@@ -1168,6 +1231,9 @@
     if (L.nav) { var f = g.focus(); if (Math.hypot(f.x - L.nav.x, f.z - L.nav.z) < 4) L.nav = null; }
     // Kleine Erholung, damit man auch ohne Geld nie feststeckt
     if (L.st.energie < 40 && !L.shift) { L.rest = (L.rest || 0) + dt; if (L.rest > 1.5) { L.rest = 0; addEnergy(1); } }
+    // Abends leuchten die Fenster warm
+    var dn = window.__SB_DAYNIGHT, nacht = !!dn && dn.isNight();
+    if (HOME.glasMat && HOME.nacht !== nacht) { HOME.nacht = nacht; HOME.glasMat.emissive.setHex(nacht ? 0xffc766 : 0); HOME.glasMat.opacity = nacht ? 0.75 : 0.38; }
     updateTool();
   }
   // Leiste für Einrichten und laufende Schicht
@@ -1191,7 +1257,7 @@
       e.missionTitle = "Einrichten: " + byId(MOEBEL, L.bau.m.id).name; e.missionSub = L.bau.ok ? "Dreh dich und such einen Platz" : "Hier ist kein Platz";
     } else {
       e.missionTitle = st.job ? JOBS[st.job].name + (st.raeuber ? " & Räuber" : "") : st.raeuber ? "Nebenjob Räuber" : "Leben-Modus";
-      e.missionSub = L.nav ? "Unterwegs: " + L.nav.name : L.drinnen ? "Zuhause" : !st.job ? "Such dir im Jobzentrum einen Job" : !st.haus ? "Spar auf dein eigenes Haus" : "Mach, worauf du Lust hast";
+      e.missionSub = L.nav ? "Unterwegs: " + L.nav.name : L.drinnen ? "Zuhause · " + etagenName(homeInfo().typ, L.etage) : !st.job ? "Such dir im Jobzentrum einen Job" : !st.haus ? "Spar auf dein eigenes Haus" : "Mach, worauf du Lust hast";
     }
     e.hp = st.energie; e.armor = 0; e.weapon = ""; e.crosshair = false; e.alert = false; e.hit = false; e.vignette = 0;
     var a = currentAction(L.game);
@@ -1240,8 +1306,20 @@
       if (/Gegner|Vipers|Sirene|Rolle:/.test(t)) return;
       oToast.call(this, t.replace(" Schießen geht im Wasser nicht.", ""));
     };
-    g.syncActors = function () { oSync.apply(this, arguments); this.world.beacon.visible = !!target(); };
-    g.updateCamera = function () { var a = window.__AIM; if (a) a.want = a.rmb = false; oCam.apply(this, arguments); };
+    // Etagenhöhe über eine eigene Gruppe, damit auch die von perf.js gebündelten Körperteile mitgehen
+    var lift = new K.Group();
+    scene.add(lift); lift.add(g.playerVis.group);
+    g.syncActors = function () { lift.position.y = this.player.car ? 0 : L.y; oSync.apply(this, arguments); this.world.beacon.visible = !!target(); };
+    g.updateCamera = function (dt) {
+      var a = window.__AIM; if (a) a.want = a.rmb = false;
+      // Die Grundkamera rechnet auf Bodenhöhe; die Etagenhöhe kommt danach weich dazu
+      var y = this.snapCam ? L.y : L.kamY + (L.y - L.kamY) * (1 - Math.exp(-9 * (dt || 0)));
+      this.camPos.y -= L.kamY; this.look.y -= L.kamY;
+      oCam.apply(this, arguments);
+      this.camPos.y += y; this.look.y += y; L.kamY = y;
+      if (y > 0.001) { this.camera.position.copy(this.camPos); this.camera.lookAt(this.look); }
+      cutaway(this);
+    };
     g.sim = function (dt) { oSim.apply(this, arguments); if (this.mode === "play") lifeTick(this, dt); };
     g.interact = function () {
       if (this.mode !== "play") return;
@@ -1434,7 +1512,8 @@
     stand: function () { return JSON.parse(JSON.stringify(L.st)); },
     daten: { ORTE: ORTE, PLOTS: PLOTS, JOBS: JOBS, KURSE: KURSE, HAEUSER: HAEUSER, MOEBEL: MOEBEL, ESSEN: ESSEN, REZEPTE: REZEPTE, SPEISEKARTE: SPEISEKARTE, STREIFE: STREIFE },
     regeln: { raeuberSperre: function () { return robberBlock(L.st); }, jobSperre: function (id) { return jobBlock(L.st, id); } },
-    oeffne: openPlace, handy: openPhone, schicht: function () { return L.shift; }
+    oeffne: openPlace, handy: openPhone, schicht: function () { return L.shift; },
+    ort: function () { return { drinnen: L.drinnen, etage: L.etage, lauf: L.lauf, y: L.y }; }
   };
 
   (function wait(n) {
