@@ -41,7 +41,7 @@
   function boxes(list, mat) {
     var im = new K.inst.constructor(K.inst.geometry, mat || K.mat, list.length), d = K.dummy, c = new K.Color();
     list.forEach(function (b, i) {
-      d.position.set(b[3], b[4] + b[1] / 2, b[5]); d.rotation.set(b[7] || 0, 0, b[8] || 0); d.scale.set(b[0], b[1], b[2]);
+      d.position.set(b[3], b[4] + b[1] / 2, b[5]); d.rotation.set(b[7] || 0, b[9] || 0, b[8] || 0); d.scale.set(b[0], b[1], b[2]);
       d.updateMatrix(); im.setMatrixAt(i, d.matrix); im.setColorAt(i, c.setHex(b[6]));
     });
     im.castShadow = im.receiveShadow = true;

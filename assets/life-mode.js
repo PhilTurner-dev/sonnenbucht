@@ -351,8 +351,8 @@
     p.push([288, 0.05, 5, -70, GROUND, 218.4, 0xd8cdb8]);
     Object.keys(ORTE).forEach(function (id) {
       var o = ORTE[id];
-      o.id = id; o.tz = DOOR_Z;
-      if (id === "stadion") return;
+      o.id = id; o.tz = o.z || DOOR_Z;
+      if (id === "stadion" || o.frei) return; // o.frei: Ort ohne Gebäude (Erweiterungen), eigene Lage in o.z
       var cz = FRONT + o.d / 2, x0 = o.x - o.w / 2;
       p.push([o.w, o.h, o.d, o.x, GROUND, cz, o.farbe], [o.w + 0.3, 0.45, o.d + 0.3, o.x, GROUND, cz, dunkel],
         [o.w + 0.5, 0.4, o.d + 0.5, o.x, GROUND + o.h, cz, o.akzent], [o.w * 0.6, 0.5, o.d * 0.6, o.x, GROUND + o.h + 0.4, cz, hell]);
@@ -1074,12 +1074,12 @@
   // ---------- Karte ----------
   // Norden (−z) ist oben. Die Punkte sind echte Schaltflächen über der Zeichnung.
   function mapView(punkte) {
-    var city = L.game.world.city, B = { x0: -260, x1: 510, z0: -292, z1: 292 }, sx = B.x1 - B.x0, sz = B.z1 - B.z0;
+    var city = L.game.world.city, B = { x0: -260, x1: 510, z0: -292, z1: city.zones.some(function (z) { return z.wald; }) ? 372 : 292 }, sx = B.x1 - B.x0, sz = B.z1 - B.z0;
     var c = document.createElement("canvas"); c.width = 1000; c.height = Math.round(1000 * sz / sx);
     var g = c.getContext("2d"), k = c.width / sx, f = L.game.focus();
     g.fillStyle = "#1a8fa3"; g.fillRect(0, 0, c.width, c.height);
     g.scale(k, k); g.translate(-B.x0, -B.z0);
-    city.zones.forEach(function (z) { g.fillStyle = z.bridge ? "#5c6573" : z.id === "beach" ? "#f0d7a6" : "#d9d0bc"; z.rects.forEach(function (r) { g.fillRect(r.minX, r.minZ, r.maxX - r.minX, r.maxZ - r.minZ); }); });
+    city.zones.forEach(function (z) { g.fillStyle = z.bridge ? "#5c6573" : z.id === "beach" ? "#f0d7a6" : z.wald ? "#4f9a45" : "#d9d0bc"; z.rects.forEach(function (r) { g.fillRect(r.minX, r.minZ, r.maxX - r.minX, r.maxZ - r.minZ); }); });
     g.fillStyle = "#79b864"; city.patches.forEach(function (r) { if (r.kind === "park") g.fillRect(r.minX, r.minZ, r.maxX - r.minX, r.maxZ - r.minZ); });
     g.strokeStyle = "#3c4452"; city.roads.forEach(function (r) { g.lineWidth = r.w; g.beginPath(); g.moveTo(r.x1, r.z1); g.lineTo(r.x2, r.z2); g.stroke(); });
     g.fillStyle = "#ff2d55"; g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(f.x, f.z, 9, 0, 7); g.fill(); g.stroke();
@@ -1113,7 +1113,7 @@
       var i = homeInfo();
       return i && { id: id, name: "Zuhause", x: i.plot.x, z: i.plot.z + i.plot.f * (i.typ.d / 2 + 1.2) };
     }
-    return { id: id, name: ORTE[id].name, x: ORTE[id].x, z: DOOR_Z };
+    return { id: id, name: ORTE[id].name, x: ORTE[id].x, z: ORTE[id].z || DOOR_Z };
   }
 
   // ---------- Kochen ----------
@@ -1237,7 +1237,7 @@
     if (plus) return plus;
     if (L.drinnen) return { label: "Einrichten", fn: function () { openPhone("zuhause"); } };
     var best = null, bd = 2.9;
-    Object.keys(ORTE).forEach(function (id) { var d = Math.hypot(p.x - ORTE[id].x, p.z - DOOR_Z); if (d < bd) { bd = d; best = id; } });
+    Object.keys(ORTE).forEach(function (id) { if (ORTE[id].frei) return; var d = Math.hypot(p.x - ORTE[id].x, p.z - DOOR_Z); if (d < bd) { bd = d; best = id; } });
     if (best) return { label: "Öffnen · " + ORTE[best].name, fn: function () { openPlace(best); } };
     if (L.st.haus) for (var i = 0; i < PLOTS.length; i++) {
       var q = PLOTS[i];
@@ -1404,7 +1404,7 @@
       c.fillStyle = "#fff"; c.font = "800 8px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, 0, 0.5);
       c.restore();
     }
-    Object.keys(ORTE).forEach(function (id) { var o = ORTE[id]; icon(o.x, FRONT + 5, "#" + ("00000" + (id === "stadion" ? 0x3c7a35 : o.akzent).toString(16)).slice(-6), o.name.charAt(0)); });
+    Object.keys(ORTE).forEach(function (id) { var o = ORTE[id]; icon(o.x, o.z || FRONT + 5, "#" + ("00000" + (id === "stadion" ? 0x3c7a35 : o.akzent).toString(16)).slice(-6), o.name.charAt(0)); });
     PLOTS.forEach(function (q) { var mein = L.st.haus && L.st.haus.platz === q.id; icon(q.x, q.z, mein ? "#ff5d45" : "#6b8f4a", mein ? "⌂" : String(q.id)); });
     c.restore();
   }
