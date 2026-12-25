@@ -147,7 +147,7 @@
       m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.userData.sbPerfSkip = true;
       g.add(m);
     });
-    eltern.add(g); F.extra.push(g);
+    eltern.add(g);
     return g;
   }
   function dunkler(c, k) { return [16, 8, 0].reduce(function (r, s) { return r | Math.round(((c >> s) & 255) * (1 - k)) << s; }, 0); }
@@ -299,16 +299,21 @@
     });
   }
   function anziehen() {
-    var g = S.game, v = g.playerVis, w = {}, k;
+    var w = {}, k;
     for (k in S.w) w[k] = S.w[k];
     if (S.probe) w[S.probe.k] = S.probe.v;
-    F.extra.forEach(function (e) { if (e.parent) e.parent.remove(e); e.children.forEach(function (m) { m.dispose(); }); });
-    F.extra = [];
+    kleide(S.game.playerVis, F, w);
+  }
+  // Zieht einer Figur (v = Gruppe und Gelenke, f = ihre Grundteile und Extras) das Aussehen w an
+  function kleide(v, f, w) {
+    var k, add = function (eltern, liste) { var e = baue(eltern, liste, kl); f.extra.push(e); return e; };
+    f.extra.forEach(function (e) { if (e.parent) e.parent.remove(e); e.children.forEach(function (m) { m.dispose(); }); });
+    f.extra = [];
     var rund = w.stil === "rund", kl = w.stil === "klotz", an = w.stil === "anime";
     var altesHaar = rund && w.frisur === "kurz" && !w.straehne && !{ kappe: 1, muetze: 1, sonnenhut: 1 }[w.hut];
     var hose = w.unten === "kleid" || w.unten === "ball" ? dunkler(w.obenF, 0.1) : w.untenF;
-    Object.keys(F.teile).forEach(function (n) {
-      var o = F.teile[n], m = o.material.name;
+    Object.keys(f.teile).forEach(function (n) {
+      var o = f.teile[n], m = o.material.name;
       if (m === "Gun") return;
       o.visible = !kl;
       if (m === "Skin") { o.material.color.setHex(w.haut); if (n === "Body_4") o.visible = rund; }
@@ -321,14 +326,34 @@
     });
     var R = kl ? 0.165 : an ? 0.185 : 0.13, y = kl ? 1.665 : an ? 1.7 : 1.655, kw = w;
     if (altesHaar) { kw = {}; for (k in w) kw[k] = w[k]; kw.frisur = "glatze"; }
-    var ko = baue(v.group, kopf(kw), kl); ko.position.y = y; ko.scale.set(R, R, R);
-    var r = rumpf(w); baue(v.group, r.teile, kl);
-    [["armL", -1], ["armR", 1]].forEach(function (a) { var l = arm(w, a[1], r.lang); if (l.length) baue(v[a[0]], l, kl); });
-    ["legL", "legR"].forEach(function (b) { var l = bein(w); if (l.length) baue(v[b], l, kl); });
+    var ko = add(v.group, kopf(kw)); ko.position.y = y; ko.scale.set(R, R, R);
+    var r = rumpf(w); add(v.group, r.teile);
+    [["armL", -1], ["armR", 1]].forEach(function (a) { var l = arm(w, a[1], r.lang); if (l.length) add(v[a[0]], l); });
+    ["legL", "legR"].forEach(function (b) { var l = bein(w); if (l.length) add(v[b], l); });
     var b = { schmal: 0.9, mittel: 1, kraeftig: 1.13 }[w.form] * (an ? 0.92 : 1), h = { klein: 0.86, mittel: 1, gross: 1.07 }[w.groesse];
     v.group.scale.set(b * h, h, b * h);
     // Der Kopf behält seine Breite, nur der Körper wird schmaler oder kräftiger
     if (!rund) ko.scale.set(R / b, R, R / b);
+  }
+  // Weitere Figuren für andere Module: gleiche Bausteine, eigene Farben. aussehen: Werte wie in START.
+  function neueFigur(aussehen) {
+    var alt = S.game.playerVis, n = { extra: [], teile: {} }, v = {}, weg = [];
+    v.group = alt.group.clone(true);
+    // Kopie und Vorbild haben denselben Aufbau, die Gelenke stehen an gleicher Stelle
+    var a = [], b = [];
+    alt.group.traverse(function (o) { a.push(o); }); v.group.traverse(function (o) { b.push(o); });
+    ["armL", "armR", "legL", "legR"].forEach(function (k) { v[k] = b[a.indexOf(alt[k])]; v[k].rotation.set(0, 0, 0); });
+    v.group.traverse(function (o) {
+      if (o.userData.sbFigur) weg.push(o);
+      else if (o.isMesh && F.teile[o.name]) { n.teile[o.name] = o; o.material = o.material.clone(); if (o.material.name === "Gun") o.visible = false; }
+    });
+    weg.forEach(function (o) { o.parent.remove(o); });
+    v.group.position.set(0, 0, 0); v.group.rotation.set(0, 0, 0); v.group.visible = true;
+    // Nur der Körper wirft Schatten, das halbiert den Zeichenaufwand
+    function schatten() { v.group.traverse(function (o) { if (o.isMesh) o.castShadow = /^Body/.test(o.name) || o.parent === n.extra[1]; }); }
+    v.kleide = function (a) { var w = {}; Object.keys(START).forEach(function (k) { w[k] = a[k] === undefined ? START[k] : a[k]; }); if (!a.stil) w.stil = S.w.stil; if (!a.brille) w.brille = ""; kleide(v, n, w); schatten(); };
+    v.kleide(aussehen);
+    return v;
   }
 
   // ====================================================================
@@ -658,6 +683,7 @@
     version: 1,
     oeffne: function (opt) { if (darf()) zeige("figur", opt); },
     laeden: function () { return LAEDEN.map(function (l) { return { id: l.id, name: l.name, icon: l.icon, x: TUER_X, z: l.z }; }); },
+    auswahl: function () { return zeilen().map(function (z) { return [z[0], z[2]]; }); }, neueFigur: neueFigur,
     offen: offen, stand: function () { return JSON.parse(JSON.stringify({ w: S.w, besitz: S.besitz })); }
   };
 
