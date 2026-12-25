@@ -1,5 +1,5 @@
 /*
- * Sonnenbucht – Wald, Wildtiere, Holz und Baumhäuser (nur Leben-Modus)
+ * Sonnenbucht – Wald, Wildtiere, Holz und Baumhäuser (alle Modi)
  * Erweiterung für life-mode.js (window.__SB_LIFE_PLUS). Tiere und Pflanzen kommen aus tiere.js und wildtiere.js,
  * Eiche und Birke aus teile.js.
  *
@@ -252,6 +252,8 @@
   function runter() { var p = A.g.player, e = EICHEN[S.oben]; p.x = e.x - 1.7; p.z = e.z - 5.8; S.oben = null; A.L.y = 0; kollision(); }
   function obenBleiben(dt) {
     var p = A.g.player, e = EICHEN[S.oben], r = S.rutsch;
+    // Weit weg versetzt, zum Beispiel in die Klinik: wieder am Boden
+    if (Math.hypot(p.x - e.x, p.z - e.z) > 14) { S.rutsch = null; S.oben = null; A.L.y = 0; kollision(); return; }
     if (r !== undefined && r !== null) {
       S.rutsch = r = Math.min(1, r + dt / 1.1); p.x = e.x + 2.7 + r * 5.9; p.z = e.z - 3.3; p.yaw = PI / 2; A.L.y = Math.max(0, PH * (1 - r * 1.12));
       if (r >= 1) { S.rutsch = null; S.oben = null; A.L.y = 0; kollision(); }
@@ -343,7 +345,7 @@
     gruppe("rotkehlchen", 3, um(-190, 285, 14), frei); gruppe("blaumeise", 4, um(-172, 306, 14), frei); gruppe("amsel", 3, um(-205, 310, 14), frei); gruppe("rotkehlchen", 2, um(-120, 325, 14), frei); gruppe("blaumeise", 2, um(-98, 285, 14), frei); gruppe("amsel", 2, um(-150, 312, 12), frei);
     var k = T.streuner("eule", um(S.kauz.x, S.kauz.z, 0.01), A.boden + 2.7, 0x8a6a4a); k.x = S.kauz.x; k.z = S.kauz.z; k.yaw = -2.6; k.s = 1.5; S.gruppen.push({ art: "eule", a: T.arten.eule, tiere: [k], x: k.x, z: k.z, r: 1 });
     // Auch in der Stadt: Parks, Straßenrand im Viertel und Strand
-    A.g.world.city.patches.filter(function (q) { return q.kind === "park"; }).forEach(function (q, i) {
+    A.g.world.city.patches.filter(function (q) { return q.kind === "park" && q.minZ < W.z0; }).forEach(function (q, i) {
       var r = { minX: q.minX + 3, maxX: q.maxX - 3, minZ: q.minZ + 3, maxZ: q.maxZ - 3 }; gruppe(i % 2 ? "amsel" : "blaumeise", 2, r, frei); gruppe("eichhoernchen", 1, r, frei); gruppe("schmetterling", 1, r, null);
     });
     gruppe("amsel", 2, um(-130, 243, 9), frei); gruppe("rotkehlchen", 2, um(-85, 244, 9), frei);
@@ -393,7 +395,7 @@
     A.sound("pickup"); A.energie(neu ? 3 : 0);
     A.fenster(neu ? "Neu im Naturbuch!" : b.a.name, function (k) {
       k.append(A.h("div", { cls: "sb-tk" }, T.bild(A.g, b.art, b.t.farbe), A.h("div", {}, A.h("b", { text: b.a.name }), A.h("p", { text: b.a.text }), A.h("p", { text: s.buch.length + " von " + BUCH.length + " Wildtieren entdeckt" }))), A.h("button", { cls: "lf-btn wide", text: "Weiter", on: A.zu }));
-      if (s.buch.length === BUCH.length && !s.fertig) { s.fertig = true; A.verdiene(50); k.append(A.h("p", { cls: "lf-note lf-gold", text: "Alle Wildtiere entdeckt! Der Naturverein schenkt dir 50 €." })); }
+      if (s.buch.length === BUCH.length && !s.fertig) { s.fertig = true; A.verdiene(50); k.append(A.h("p", { cls: "lf-note lf-gold", text: "Alle Wildtiere entdeckt!" + (A.gast ? "" : " Der Naturverein schenkt dir 50 €.") })); }
     });
   }
 
@@ -402,9 +404,9 @@
   // ====================================================================
   function handy(b) {
     var s = ws(), da = imWald(A.g.player.x, A.g.player.z);
-    if (!da) b.append(A.h("button", { cls: "lf-btn wide", text: "Zum Wald führen", on: function () { A.ziel("wald"); A.zu(); } }));
+    if (!da && !A.gast) b.append(A.h("button", { cls: "lf-btn wide", text: "Zum Wald führen", on: function () { A.ziel("wald"); A.zu(); } }));
     b.append(A.head("Bauen")); bauAuswahl(b);
-    b.append(A.head("Baumhäuser")); EICHEN.forEach(function (e, i) { var h = s.haus[i]; b.append(A.row("🌳", "Alte Eiche " + (i + 1), h.stufe ? h.stufe + " von " + STUFEN.length + " Teilen gebaut" : "Noch frei", A.h("button", { cls: "lf-btn", text: "Hinführen", on: function () { A.fuehre({ id: "eiche" + i, name: "Alte Eiche " + (i + 1), x: e.x, z: e.z - 5 }); A.zu(); } }), h.stufe ? "hi" : "")); });
+    b.append(A.head("Baumhäuser")); EICHEN.forEach(function (e, i) { var h = s.haus[i]; b.append(A.row("🌳", "Alte Eiche " + (i + 1), h.stufe ? h.stufe + " von " + STUFEN.length + " Teilen gebaut" : "Noch frei", A.gast ? null : A.h("button", { cls: "lf-btn", text: "Hinführen", on: function () { A.fuehre({ id: "eiche" + i, name: "Alte Eiche " + (i + 1), x: e.x, z: e.z - 5 }); A.zu(); } }), h.stufe ? "hi" : "")); });
     b.append(A.head("Naturbuch: " + s.buch.length + " von " + BUCH.length));
     BUCH.forEach(function (id) { var a = T.arten[id], ja = s.buch.indexOf(id) >= 0, r = A.row("❔", ja ? a.name : "Noch nicht entdeckt", ja ? a.text : WO[id] || "Im Wald", null, ja ? "hi" : ""); if (ja) r.replaceChild(T.bild(A.g, id, a.farben[0]), r.firstChild); b.append(r); });
   }
@@ -425,7 +427,7 @@
       if (st && Math.hypot(p.x - q.x + 1.7, p.z - q.z + 5.4) < 1.3) return { label: "Nach oben", fn: hoch.bind(null, i) };
       if (Math.hypot(p.x - q.x, p.z - q.z + 1.8) < 2.7) return st >= STUFEN.length ? { label: "Baumhaus ändern", fn: hausFenster.bind(null, i) } : { label: st ? "Baumhaus ausbauen" : "Baumhaus bauen", fn: hausFenster.bind(null, i) };
     }
-    if (Math.hypot(p.x - S.werk.x, p.z - S.werk.z) < 2.2) return { label: "Werkbank · Bauen", fn: function () { A.fenster("Werkbank", bauAuswahl); } };
+    if (Math.hypot(p.x - S.werk.x, p.z - S.werk.z) < 2.2) return { label: "Werkbank · Bauen", fn: function () { A.fenster("Werkbank", A.gast ? handy : bauAuswahl); } };
     var b = null, bd = 1e9; ws().bauten.forEach(function (o) { var a = bauteil(o.id), k = o.r % 2, dx = Math.max(0, Math.abs(p.x - o.x) - a.r[k ? 1 : 0]), dz = Math.max(0, Math.abs(p.z - o.z) - a.r[k ? 0 : 1]); d = Math.hypot(dx, dz); if (d < 1 && d < bd) { bd = d; b = o; } });
     if (b) { var nz = NUTZEN[b.id]; return nz ? { label: nz[0], fn: function () { if (S.ruhe > 0) abbauen(b); else ausruhen(nz); } } : { label: "Abbauen · " + bauteil(b.id).name, fn: function () { abbauen(b); } }; }
     var baum = naechsterBaum(p); if (baum) return { label: "Baum fällen · " + (3 - baum.treffer), fn: function () { schlagen(baum); } };
@@ -433,9 +435,10 @@
     return null;
   }
   // Kurz nach dem Ausruhen führt dieselbe Taste zum Abbauen
-  function ausruhen(n) { A.energie(n[1]); A.sichern(); A.toast(n[2] + " +" + n[1] + " Energie"); S.ruhe = 25; }
+  function ausruhen(n) { A.energie(n[1]); A.sichern(); A.toast(n[2] + (A.gast ? "" : " +" + n[1] + " Energie")); S.ruhe = 25; }
   function schau() { var b = S.blick; return { label: "Ansehen · " + b.a.name, fn: function () { beobachten(b); } }; }
-  function zuletzt() { return S.oben === null && S.blick ? schau() : null; }
+  // In Gut und Böse draußen in der Stadt nur neue Tiere anbieten, damit der Hinweis nicht stört
+  function zuletzt() { return S.oben === null && S.blick && (!A.gast || S.blick.neu || imWald(A.g.player.x, A.g.player.z)) ? schau() : null; }
 
   function takt(g, dt) {
     var p = g.player, c = g.camera.position;
@@ -446,11 +449,17 @@
     if (weit !== S.weit) { S.weit = weit; S.alles.forEach(function (m) { m.visible = !weit && m.count > 0; }); S.haus.forEach(function (h) { h.mesh.visible = !weit; if (h.schild) h.schild.visible = !weit; }); if (S.bauten) S.bauten.visible = !weit; }
     if (S.fall.length) S.fall = S.fall.filter(function (q) { return baumFaellt(q, dt); });
     S.uhr = (S.uhr || 0) + dt; if (S.uhr > 0.5) { wachsen(S.uhr); S.uhr = 0; }
-    if (S.bau) { if (p.car || g.keys.has("Escape")) bauEnde(); else bauTakt(g); }
+    if (S.bau) { if (p.car || p.z < W.z0 - 20 || g.keys.has("Escape")) bauEnde(); else bauTakt(g); }
     wildTakt(g, dt);
   }
   function start(api) {
     A = api;
+    if (S.leiste) {
+      // Wechsel von Gut oder Böse in den Leben-Modus: Der Wald steht schon, nur der Spielstand ist ein anderer
+      bauEnde(); S.oben = null; S.rutsch = null; A.L.y = 0;
+      EICHEN.forEach(function (e, i) { hausBauen(i); }); bautenZeigen(); stuempfe(); kollision();
+      return;
+    }
     var s = document.createElement("style");
     s.textContent = "#sb-wald-bau{position:absolute;z-index:3;left:50%;bottom:140px;transform:translateX(-50%);display:none;gap:8px;pointer-events:none}#sb-wald-bau.on{display:flex}#sb-wald-bau button{pointer-events:auto}#sb-wald-bau .lf-btn.ghost{background:#101424d1}" +
       "html.sb-touch #sb-wald-bau{bottom:calc(270px + env(safe-area-inset-bottom,0px))}@media (max-height:480px) and (orientation:landscape){html.sb-touch #sb-wald-bau{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}";
@@ -466,6 +475,6 @@
 
   (window.__SB_LIFE_PLUS = window.__SB_LIFE_PLUS || []).push({
     id: "wald", orte: { wald: { name: "Wald", x: WEG_X, z: 264, frei: true, akzent: 0x3c7a35, icon: "🌲" } }, laeden: {}, stand: stand,
-    start: start, takt: takt, aktion: aktion, aktionZuletzt: zuletzt, handy: { id: "wald", name: "Wald", zeige: handy }
+    ueberall: true, start: start, takt: takt, aktion: aktion, aktionZuletzt: zuletzt, handy: { id: "wald", name: "Wald", zeige: handy }
   });
 })();
