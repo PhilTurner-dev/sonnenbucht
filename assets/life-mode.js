@@ -11,6 +11,8 @@
  *  - Alle Lebensmittel sind pflanzlich, es gibt keine Waffen und keinen Schaden. Das wird im Spiel nicht kommentiert.
  *
  * Schnittstelle für weitere Module: window.__SB_LIFE und das Ereignis "sb-life-start" auf window.
+ * Erweiterungen (z. B. tierhandlung.js) tragen sich vorher in window.__SB_LIFE_PLUS ein, alle Felder sind freiwillig:
+ *   { id, orte, laeden, moebel, stand(roh), start(api), takt(g, dt), aktion(g), aktionZuletzt(g), handy: { id, name, zeige(b) } }
  */
 (function () {
   "use strict";
@@ -40,6 +42,9 @@
     hotel:      { name: "Hotel",          x: 20,   w: 14, d: 11, h: 19,   farbe: 0xf4dfe8, akzent: 0x8a4fa8, icon: "🛏️" },
     stadion:    { name: "Fußballplatz",   x: 52,   w: 40, d: 26, h: 0,    farbe: 0x4f9a45, akzent: 0xffffff, icon: "⚽" }
   };
+
+  var PLUS = window.__SB_LIFE_PLUS || [];
+  PLUS.forEach(function (e) { Object.keys(e.orte || {}).forEach(function (k) { ORTE[k] = e.orte[k]; }); });
 
   // Freie Grundstücke; f = Richtung der Haustür (−1 = Norden, +1 = Süden)
   var PLOTS = [
@@ -144,6 +149,8 @@
     { id: "lampe", name: "Stehlampe", preis: 3, icon: "💡", r: [0.22, 0.22], teile: [[0.36, 0.05, 0.36, 0, 0, 0, 0x4b5563], [0.06, 1.35, 0.06, 0, 0.05, 0, 0x4b5563], [0.42, 0.36, 0.42, 0, 1.38, 0, 0xffe9a8]] },
     { id: "pflanze", name: "Zimmerpflanze", preis: 2, icon: "🪴", r: [0.25, 0.25], teile: [[0.36, 0.34, 0.36, 0, 0, 0, 0xc9683f], [0.08, 0.4, 0.08, 0, 0.34, 0, 0x5c7a3a], [0.55, 0.3, 0.55, 0, 0.6, 0, 0x3c9a4a], [0.36, 0.26, 0.36, 0.05, 0.86, 0, 0x57b864]] }
   ].filter(function (m) { return m.preis <= MOEBEL_MAX; });
+  // Möbel mit "extra" gibt es nicht im Möbelladen, sie lassen sich aber genauso aufstellen
+  PLUS.forEach(function (e) { (e.moebel || []).forEach(function (m) { m.extra = true; MOEBEL.push(m); }); });
 
   // e = Energie beim Essen; ohne e nur zum Kochen
   var ESSEN = [
@@ -221,8 +228,10 @@
   function writeLS(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
 
   function freshState() {
-    return { v: 1, geld: START_GELD, energie: 100, job: null, quali: [], schichten: {}, raeuber: false,
+    var s = { v: 1, geld: START_GELD, energie: 100, job: null, quali: [], schichten: {}, raeuber: false,
       vorrat: {}, gerichte: {}, haus: null, moebel: [] };
+    PLUS.forEach(function (e) { if (e.stand) s[e.id] = e.stand(null); });
+    return s;
   }
   function int(v, def, lo, hi) { return typeof v === "number" && isFinite(v) ? clamp(Math.floor(v), lo, hi) : def; }
   function counts(src, list) {
@@ -250,6 +259,7 @@
       var steht = s.haus && s.haus.platz && isFinite(m.x) && isFinite(m.z) && typeof m.x === "number" && typeof m.z === "number";
       s.moebel.push(steht ? { id: m.id, x: clamp(m.x, -8, 8), z: clamp(m.z, -8, 8), r: int(m.r, 0, 0, 3), e: int(m.e, 0, 0, hoch) } : { id: m.id });
     });
+    PLUS.forEach(function (e) { if (e.stand) s[e.id] = e.stand(raw[e.id] || null); });
     enforceRobberRule(s);
     return s;
   }
@@ -916,6 +926,8 @@
       UI.nav.append(h("button", { cls: "lf-tab", text: t[1], attr: { "aria-pressed": String(t[0] === UI.tab) }, on: function () { UI.tab = t[0]; renderPanel(true); } }));
     });
     UI.nav.hidden = !UI.tabs;
+    var an = UI.nav.querySelector("[aria-pressed=true]");
+    if (an) UI.nav.scrollLeft = an.offsetLeft - UI.nav.offsetLeft - (UI.nav.clientWidth - an.offsetWidth) / 2;
     UI.body.textContent = ""; UI.render(UI.body); UI.body.scrollTop = y;
     if (fokus && !UI.body.contains(document.activeElement)) UI.box.focus({ preventScroll: true });
   }
@@ -987,6 +999,7 @@
     moebel: function (b) {
       b.append(h("p", { cls: "lf-note", text: L.st.haus ? "Gekaufte Möbel stellst du in deinem Haus auf." : "Möbel warten im Lager, bis du ein Haus hast." }));
       MOEBEL.forEach(function (m) {
+        if (m.extra) return;
         var n = L.st.moebel.filter(function (x) { return x.id === m.id; }).length;
         b.append(row(m.icon, m.name, "Du hast: " + n, buy(m.preis, function () { L.st.moebel.push({ id: m.id }); })));
       });
@@ -1021,6 +1034,7 @@
     },
     buero: workplace("buero"), feuerwache: workplace("feuerwehr"), polizei: workplace("polizei"), stadion: workplace("fussball")
   };
+  PLUS.forEach(function (e) { Object.keys(e.laeden || {}).forEach(function (k) { PLACES[k] = e.laeden[k]; }); });
   function energyLine(b) { b.append(h("p", { cls: "lf-note", text: "Deine Energie: " + L.st.energie + " von 100" })); }
   function sleep() {
     addEnergy(100); save(); closePanel();
@@ -1185,17 +1199,22 @@
       });
     }
   };
+  PLUS.forEach(function (e) { if (e.handy) PHONE[e.handy.id] = e.handy.zeige; });
   function openPhone(tab) {
     if (L.shift) return;
     stopBau();
     UI.tab = tab || UI.tab || "ich";
-    openPanel("Handy", function (b) { PHONE[UI.tab](b); }, { tabs: [["ich", "Ich"], ["karte", "Karte"], ["vorrat", "Vorrat"], ["rezepte", "Rezepte"], ["zuhause", "Zuhause"]] });
+    openPanel("Handy", function (b) { PHONE[UI.tab](b); }, { tabs: [["ich", "Ich"], ["karte", "Karte"], ["vorrat", "Vorrat"], ["rezepte", "Rezepte"], ["zuhause", "Zuhause"]].concat(PLUS.filter(function (e) { return e.handy; }).map(function (e) { return [e.handy.id, e.handy.name]; })) });
   }
 
   // ====================================================================
   // Aktionen in der Welt
   // ====================================================================
   function swimming() { var s = window.__SWIM; return !!s && s.state !== "land" && s.state !== undefined; }
+  function plusAktion(g, art) {
+    for (var i = 0; i < PLUS.length; i++) { var a = PLUS[i][art] && PLUS[i][art](g); if (a) return a; }
+    return null;
+  }
   function currentAction(g) {
     if (g.player.car || swimming()) return null;
     var p = g.player;
@@ -1211,6 +1230,8 @@
     if (nearFurniture(g, ["herd"], 1.3)) return { label: "Kochen", fn: openStove };
     if (nearFurniture(g, ["bett"], 1.1)) return { label: "Schlafen", fn: sleep };
     if (L.lauf !== null) return null;
+    var plus = plusAktion(g, "aktion");
+    if (plus) return plus;
     if (L.drinnen) return { label: "Einrichten", fn: function () { openPhone("zuhause"); } };
     var best = null, bd = 2.9;
     Object.keys(ORTE).forEach(function (id) { var d = Math.hypot(p.x - ORTE[id].x, p.z - DOOR_Z); if (d < bd) { bd = d; best = id; } });
@@ -1219,7 +1240,7 @@
       var q = PLOTS[i];
       if (q.id !== L.st.haus.platz && Math.hypot(p.x - q.x - 5.6, p.z - q.z - q.f * 8.6) < 2.6) return { label: "Bauplatz ansehen", fn: choosePlot };
     }
-    return null;
+    return parkedCar(g, 3.8) ? null : plusAktion(g, "aktionZuletzt");
   }
   function parkedCar(g, rad) { var c = g.nearestCar(rad); return c && c.role !== "traffic" && Math.abs(c.speed) < 8 ? c : null; }
 
@@ -1234,6 +1255,7 @@
     // Abends leuchten die Fenster warm
     var dn = window.__SB_DAYNIGHT, nacht = !!dn && dn.isNight();
     if (HOME.glasMat && HOME.nacht !== nacht) { HOME.nacht = nacht; HOME.glasMat.emissive.setHex(nacht ? 0xffc766 : 0); HOME.glasMat.opacity = nacht ? 0.75 : 0.38; }
+    PLUS.forEach(function (e) { if (e.takt) e.takt(g, dt); });
     updateTool();
   }
   // Leiste für Einrichten und laufende Schicht
@@ -1343,8 +1365,26 @@
     if (i) { p.x = i.plot.x; p.z = i.plot.z + i.plot.f * (i.typ.d / 2 + 4); g.viewYaw = i.plot.f > 0 ? Math.PI : 0; }
     else { p.x = ORTE.jobs.x; p.z = 212; g.viewYaw = 0; }
     p.yaw = g.viewYaw; g.viewPitch = 0.08; g.snapCam = true;
+    PLUS.forEach(function (e) { if (e.start) e.start(api(g)); });
     save();
     window.dispatchEvent(new CustomEvent("sb-life-start", { detail: window.__SB_LIFE }));
+  }
+
+  // Alles, was Erweiterungen brauchen; "st" ist der echte Spielstand
+  function api(g) {
+    return { g: g, L: L, st: function () { return L.st; }, h: h, row: row, buy: buy, head: head, fenster: openPanel, neu: renderPanel, zu: closePanel, handy: openPhone,
+      toast: toast, sound: sound, zahle: pay, sichern: save, energie: addEnergy, euro: euro, schild: sign, boxes: boxes, drop: drop, setSolids: setSolids,
+      zuhause: homeInfo, moebelListe: MOEBEL, einrichten: startBau, moebelNeu: function () { if (HOME.group) buildFurniture(g); },
+      verdiene: function (n) { setMoney(L.st.geld + n); save(); sound("cash"); },
+      // Lebensmittel aus dem Vorrat nehmen: ganz oder gar nicht
+      nimm: function (id, n) {
+        n = n || 1; if ((L.st.vorrat[id] || 0) < n) return false;
+        if (!(L.st.vorrat[id] -= n)) delete L.st.vorrat[id];
+        save(); return true;
+      },
+      // Gelber Pfeil: { id, name, x, z } oder null
+      fuehre: function (z) { L.nav = z; }, wohin: function () { return L.nav; }, daten: window.__SB_LIFE.daten,
+      schwimmt: swimming, ziel: function (id) { L.nav = navTo(id); }, boden: GROUND, haus: { boden: FLOOR, etage: H.LH } };
   }
 
   // Die Minikarte ist im Leben-Modus per CSS seitenrichtig gespiegelt; Zeichen werden daher gegengespiegelt.
@@ -1391,7 +1431,7 @@
       "#sb-life-panel header{display:flex;align-items:center;gap:12px;padding:14px 14px 10px 20px}#sb-life-panel h2{margin:0;flex:1;font-size:24px;line-height:1.15}",
       "#sb-life-panel .lf-money{font-size:20px;font-weight:800;color:#ffd35a;white-space:nowrap;font-variant-numeric:tabular-nums}",
       "#sb-life-panel .lf-x{width:44px;height:44px;padding:0;background:#ffffff1f;color:#fff;font-size:18px}",
-      "#sb-life-panel nav{display:flex;gap:6px;padding:0 14px 10px;overflow-x:auto;touch-action:pan-x}#sb-life-panel nav[hidden]{display:none}",
+      "#sb-life-panel nav{flex:none;display:flex;gap:6px;padding:0 14px 10px;overflow-x:auto;touch-action:pan-x}#sb-life-panel nav[hidden]{display:none}",
       ".lf-tab{flex:1 0 auto;min-width:44px;min-height:44px;padding:8px 12px;background:#ffffff14;color:#f6f1ea;font-size:15px}.lf-tab[aria-pressed=true]{background:#b9ec6a;color:#14220c}",
       "#sb-life-panel .lf-body{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:4px 14px 18px;display:flex;flex-direction:column;gap:8px}",
       ".lf-body>*{flex:none}.lf-body h3{margin:12px 6px 0;font-size:15px;color:#ffd0bf}",
