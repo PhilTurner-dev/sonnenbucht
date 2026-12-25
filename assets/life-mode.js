@@ -1160,15 +1160,18 @@
           h("button", { cls: "lf-btn", text: j ? "Zur Arbeit" : "Hinführen", on: function () { L.nav = navTo(j ? j.ort : "jobs"); closePanel(); } })));
       if (st.raeuber) b.append(row("🎒", "Nebenjob", "Räuber · Runden startest du im Jobzentrum"));
       b.append(row("🎓", "Kurse", st.quali.length ? st.quali.map(function (q) { return KURSE[q].name; }).join(", ") : "Noch keine"));
+      if (window.__SB_FIGUR) b.append(row("🧍", "Deine Figur", "Aussehen ändern. Besonderes gibt es beim Friseur, im Modeladen, bei Brillen & Hüte und beim Juwelier.", h("button", { cls: "lf-btn", text: "Ändern", on: function () {
+        var lock = UI.lock; UI.lock = false; closePanel(); window.__SB_FIGUR.oeffne({ lock: lock });
+      } })));
       b.append(h("button", { cls: "lf-btn ghost wide", text: "Speichern und zum Startmenü", on: function () { save(); window.location.reload(); } }));
     },
     karte: function (b) {
-      var ziele = Object.keys(ORTE).map(navTo), zu = navTo("zuhause");
+      var ziele = Object.keys(ORTE).map(navTo).concat(window.__SB_FIGUR ? window.__SB_FIGUR.laeden() : []), zu = navTo("zuhause");
       if (zu) ziele.unshift(zu);
       var los = function (z) { return function () { L.nav = z; closePanel(); toast("Folge dem gelben Pfeil: " + z.name); }; };
       b.append(mapView([{ x: -70, z: 226, text: "★", name: "Einkaufs- und Arbeitsviertel", on: los(navTo("supermarkt")) }].concat(zu ? [{ x: zu.x, z: zu.z, text: "⌂", name: "Zuhause", an: true, on: los(zu) }] : [])));
       if (L.nav) b.append(h("button", { cls: "lf-btn ghost wide", text: "Wegweiser zu „" + L.nav.name + "“ ausschalten", on: function () { L.nav = null; renderPanel(); } }));
-      ziele.forEach(function (z) { b.append(row(ORTE[z.id] ? ORTE[z.id].icon : "🏡", z.name, "", h("button", { cls: "lf-btn", text: "Hinführen", on: los(z) }))); });
+      ziele.forEach(function (z) { b.append(row(ORTE[z.id] ? ORTE[z.id].icon : z.icon || "🏡", z.name, "", h("button", { cls: "lf-btn", text: "Hinführen", on: los(z) }))); });
     },
     vorrat: function (b) {
       var st = L.st, leer = true;
@@ -1552,7 +1555,7 @@
     stand: function () { return JSON.parse(JSON.stringify(L.st)); },
     daten: { ORTE: ORTE, PLOTS: PLOTS, JOBS: JOBS, KURSE: KURSE, HAEUSER: HAEUSER, MOEBEL: MOEBEL, ESSEN: ESSEN, REZEPTE: REZEPTE, SPEISEKARTE: SPEISEKARTE, STREIFE: STREIFE },
     regeln: { raeuberSperre: function () { return robberBlock(L.st); }, jobSperre: function (id) { return jobBlock(L.st, id); } },
-    oeffne: openPlace, handy: openPhone, schicht: function () { return L.shift; },
+    oeffne: openPlace, handy: openPhone, zahle: function (n) { var ok = pay(n); if (ok) save(); return ok; }, schicht: function () { return L.shift; },
     ort: function () { return { drinnen: L.drinnen, etage: L.etage, lauf: L.lauf, y: L.y }; }
   };
 
