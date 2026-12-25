@@ -338,41 +338,92 @@
   }
 
   /* ---------- 5. Palmen im Wind (Vertex-Shader, 0 extra Draw Calls) ---------- */
+  var WIND_VERT = [
+    "vec4 mvPosition = vec4( transformed, 1.0 );",
+    "#ifdef USE_INSTANCING",
+    "  mvPosition = instanceMatrix * mvPosition;",
+    "  vec2 wPh = instanceMatrix[3].xz;",
+    "#else",
+    "  vec2 wPh = vec2(0.0);",
+    "#endif",
+    "float wH = clamp((mvPosition.y - 0.6) / 6.5, 0.0, 1.4);",
+    "float wP = dot(floor(wPh * 0.5), vec2(0.37, 0.71));",
+    "float wB = wH * wH;",
+    // Krone wiegt sich sichtbar: langsamer Schwung + schnelleres Wippen der Blätter
+    "float wS = sin(uWind * 1.05 + wP) * 0.34 + sin(uWind * 2.3 + wP * 1.7) * 0.10;",
+    "mvPosition.x += wS * wB;",
+    "mvPosition.z += (cos(uWind * 0.83 + wP * 1.3) * 0.26 + cos(uWind * 1.9 + wP) * 0.07) * wB;",
+    "float wF = clamp((mvPosition.y - 4.2) / 2.5, 0.0, 1.0);",   // nur im Kronenbereich
+    "mvPosition.y += sin(uWind * 3.4 + position.x * 5.0 + position.z * 4.0 + wP) * 0.07 * wH;",
+    "mvPosition.x += sin(uWind * 3.1 + position.x * 6.0 + position.z * 5.0 + wP * 2.0) * 0.16 * wF;",
+    "mvPosition.z += cos(uWind * 2.7 + position.z * 6.0 - position.x * 4.0 + wP) * 0.14 * wF;",
+    "mvPosition = modelViewMatrix * mvPosition;",
+    "gl_Position = projectionMatrix * mvPosition;"
+  ].join("\n");
+
+  function windMat(m, leaf) {
+    var prevOBC = m.onBeforeCompile;
+    m.onBeforeCompile = function (sh, r) {
+      if (typeof prevOBC === "function") prevOBC.call(this, sh, r);
+      sh.uniforms.uWind = S.wind;
+      sh.vertexShader = "uniform float uWind;\n" + sh.vertexShader.replace("#include <project_vertex>", WIND_VERT);
+    };
+    var prevKey = m.customProgramCacheKey;
+    m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : "") + "|s2wind2" + leaf; };
+    m.needsUpdate = true;
+  }
+
   function windPalms(scene) {
-    var n = 0, done = new Set();
+    var n = 0, done = new Set(), meshes = [];
     scene.traverse(function (o) {
       if (!o.isInstancedMesh || !o.material || Array.isArray(o.material)) return;
       var m = o.material, name = m.name || "";
-      if (!/^(PalmBark|PalmLeaf|PalmLeafDry|Coconut)$/.test(name) || done.has(m) || m.userData.s2Wind) return;
+      if (!/^(PalmBark|PalmLeaf|PalmLeafDry|Coconut)$/.test(name)) return;
+      meshes.push(o);
+      if (done.has(m) || m.userData.s2Wind) return;
       done.add(m); m.userData.s2Wind = 1; n++;
-      var leaf = /Leaf/.test(name) ? 1 : 0;
-      var prevOBC = m.onBeforeCompile;
-      m.onBeforeCompile = function (sh, r) {
-        if (typeof prevOBC === "function") prevOBC.call(this, sh, r);
-        sh.uniforms.uWind = S.wind;
-        sh.vertexShader = "uniform float uWind;\n" + sh.vertexShader.replace("#include <project_vertex>", [
-          "vec4 mvPosition = vec4( transformed, 1.0 );",
-          "#ifdef USE_INSTANCING",
-          "  mvPosition = instanceMatrix * mvPosition;",
-          "  vec2 wPh = instanceMatrix[3].xz;",
-          "#else",
-          "  vec2 wPh = vec2(0.0);",
-          "#endif",
-          "float wH = clamp((mvPosition.y - 0.6) / 6.5, 0.0, 1.4);",
-          "float wP = dot(floor(wPh * 0.5), vec2(0.37, 0.71));",
-          "float wB = wH * wH;",
-          "mvPosition.x += (sin(uWind * 0.85 + wP) * 0.22 + sin(uWind * 1.9 + wP * 1.7) * 0.06) * wB;",
-          "mvPosition.z += (cos(uWind * 0.67 + wP * 1.3) * 0.16) * wB;",
-          leaf ? "mvPosition.y += sin(uWind * 3.4 + position.x * 5.0 + position.z * 4.0 + wP) * 0.07 * wH;" : "",
-          "mvPosition = modelViewMatrix * mvPosition;",
-          "gl_Position = projectionMatrix * mvPosition;"
-        ].join("\n"));
-      };
-      var prevKey = m.customProgramCacheKey;
-      m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : "") + "|s2wind" + leaf; };
-      m.needsUpdate = true;
+      windMat(m, /Leaf/.test(name) ? 1 : 0);
     });
+    // Zusätzliche, hellere Blätter an den Palmen (gleiche Blattform, geteilte Geometrie)
+    var extra = meshes.filter(function (o) { return o.material.name === "PalmLeaf" && !o.userData.s2Extra; });
+    if (extra.length) {
+      var Inst = extra[0].constructor;
+      var mat = new T.Std({ color: 0x9be84e, emissive: 0x6ab832, emissiveIntensity: 0.5, roughness: 0.45, metalness: 0, side: 2 });
+      mat.name = "PalmLeafBright"; mat.userData.s2Wind = 1;
+      windMat(mat, 1);
+      var arr = null;
+      extra.forEach(function (o) {
+        var src = o.instanceMatrix.array, n = o.count;
+        arr = new Float32Array(n * 16 * 2);
+        for (var i = 0; i < n; i++) {
+          var b = i * 16;
+          // Basis: Rotation um y (Spalten 0 und 2), Größe = Länge der x-Achse
+          var ax = Math.hypot(src[b], src[b + 2]) || 1;
+          for (var k = 0; k < 2; k++) {
+            var a = (i * 2.39996) + k * 2.4 + (src[b + 12] + src[b + 14]) * 0.37;
+            var ca = Math.cos(a), sa = Math.sin(a);
+            var tilt = (k ? 0.14 : 0.42) + (i % 3) * 0.06;   // leicht angehoben, schaut aus der Krone heraus
+            var ct = Math.cos(tilt), stt = Math.sin(tilt);
+            var es = ax * (k ? 1.15 : 1.0);
+            // Matrix = Drehung um y, danach Neigung nach außen (Ry * Rz), Spalten ordentlich
+            var o2 = (i * 2 + k) * 16;
+            arr[o2] = es * ca * ct; arr[o2 + 1] = es * stt; arr[o2 + 2] = -es * sa * ct; arr[o2 + 3] = 0;
+            arr[o2 + 4] = -es * ca * stt; arr[o2 + 5] = es * ct; arr[o2 + 6] = es * sa * stt; arr[o2 + 7] = 0;
+            arr[o2 + 8] = es * sa; arr[o2 + 9] = 0; arr[o2 + 10] = es * ca; arr[o2 + 11] = 0;
+            arr[o2 + 12] = src[b + 12]; arr[o2 + 13] = src[b + 13] + (k ? 0.2 : 0.4) * ax; arr[o2 + 14] = src[b + 14]; arr[o2 + 15] = 1;
+          }
+        }
+        var r = new Inst(o.geometry, mat, n * 2);
+        r.instanceMatrix.array.set(arr);
+        r.instanceMatrix.needsUpdate = true;
+        r.castShadow = false; r.receiveShadow = false;
+        r.frustumCulled = false; r.userData.sbPerfSkip = true;
+        o.userData.s2Extra = 1;
+        scene.add(r); S.objects.push(r);
+      });
+    }
     S.stats.windMaterials = n;
+    S.stats.extraLeaf = extra.length;
   }
 
   /* ---------- 6. Meer: wärmerer Sonnenpfad (Shader-Ergänzung, Höhe unverändert) ---------- */
