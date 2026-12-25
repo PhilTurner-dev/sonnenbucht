@@ -115,9 +115,6 @@
       plaetze.forEach(function (p, j) { r.setColorAt(j, cc.setHex(p.farbe)); });
       r.instanceColor.needsUpdate = true;
     }
-    farbig("CylinderGeometry", [1, 1, 1, 10], beetPl);
-    farbig("SphereGeometry", [1, 8, 6], buschPl);
-    farbig("SphereGeometry", [1, 8, 6], bluetenPl);
 
     // ---- Blumenbeete auch auf der Rückseite der Innenstadt-Gebäude ----
     // (Kamera blickt dort von +x nach -x, Bild innenstadt-mittag)
@@ -152,9 +149,9 @@
         });
       }
     });
-    farbig("CylinderGeometry", [1, 1, 1, 10], beet2);
-    farbig("SphereGeometry", [1, 8, 6], busch2);
-    farbig("SphereGeometry", [1, 8, 6], blüte2);
+    farbig("CylinderGeometry", [1, 1, 1, 10], beetPl.concat(beet2));
+    farbig("SphereGeometry", [1, 8, 6], buschPl.concat(busch2));
+    farbig("SphereGeometry", [1, 8, 6], bluetenPl.concat(blüte2));
   }
 
   var warten = setInterval(function () { if (window.__SB_GAME && window.__SB_GAME.hud && window.__SB_GAME.world) { clearInterval(warten); start(window.__SB_GAME); } }, 200);
