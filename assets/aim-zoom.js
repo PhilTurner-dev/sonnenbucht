@@ -3,7 +3,7 @@
    Hängt sich nur an Instanz-Methoden von window.__SB_GAME (updateCamera, syncActors, tryFire),
    ruft die Originale immer auf und setzt eigene Werte danach.
    Desktop: rechte Maustaste halten oder Taste V umschalten (Q bleibt Waffe wechseln).
-   Touch:   Knopf „Zielen“ links neben „Schießen“ (im Auto und beim Schwimmen ausgeblendet). */
+   Touch:   Knopf „Zielen“ über „Sprint“ (im Auto und beim Schwimmen ausgeblendet). */
 (function () {
   "use strict";
 
@@ -38,7 +38,7 @@
     "#aim-badge{position:absolute;left:50%;top:calc(50% + 52px);transform:translate(-50%,0);padding:4px 10px;border-radius:999px;background:#101424d9;color:#fff;font:800 12px/1.2 Avenir Next,Segoe UI,Helvetica Neue,Arial,sans-serif;letter-spacing:.14em;white-space:nowrap;box-shadow:inset 0 0 0 1.5px #ff5d45}",
     "#aim-badge small{font-weight:600;letter-spacing:.02em;opacity:.82;margin-left:6px}",
     "html.sb-aiming #crosshair{opacity:0}",
-    "#tc-aim{right:96px;bottom:6px}",
+    "#tc-aim{right:96px;bottom:78px}",
     "#tc-aim.is-on{background:#ffe14a;color:#1b140c;box-shadow:inset 0 0 0 3px #fff,0 8px 20px #00000059}",
     ".sb-aim-off #tc-aim{display:none}",
     "@media (max-width:900px),(max-height:500px){#aim-badge{top:auto;bottom:calc(50% + 40px);font-size:11px}#aim-reticle{width:56px;height:56px}#aim-reticle .t,#aim-reticle .b{left:27px;height:13px}#aim-reticle .l,#aim-reticle .r{top:27px;width:13px}#aim-reticle .d{left:26px;top:26px}#aim-reticle .ring{width:48px;height:48px}}"

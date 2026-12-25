@@ -41,6 +41,8 @@ html.sb-touch .keys-only{display:none}
 #help-btn{min-width:44px;min-height:44px}
 
 /* Touch-Modus: HUD so anordnen, dass nichts mit Joystick und Buttons kollidiert */
+/* Karte wird gespiegelt gezeichnet: hier seitenrichtig zeigen */
+#minimap{transform:scaleX(-1)}
 html.sb-touch #minimap{left:auto;right:calc(14px + var(--sa-r));bottom:auto;top:calc(118px + var(--sa-t));width:104px;height:104px;border-width:5px}
 html.sb-touch #mission{top:calc(12px + var(--sa-t));left:calc(12px + var(--sa-l))}
 html.sb-touch #alert{top:calc(84px + var(--sa-t));left:calc(12px + var(--sa-l))}
@@ -70,9 +72,10 @@ html.sb-touch #start{padding-top:calc(18px + var(--sa-t));padding-bottom:calc(18
 @media (max-width:480px) and (orientation:portrait){
   :root{--tc-size:124px}
   html.sb-touch #mission{max-width:calc(100vw - 24px - var(--sa-l) - var(--sa-r))}
-  html.sb-touch #status{top:calc(80px + var(--sa-t));bottom:auto;right:calc(12px + var(--sa-r))}
-  html.sb-touch #minimap{top:calc(150px + var(--sa-t));width:92px;height:92px}
-  html.sb-touch #weapon,html.sb-touch #speed{top:calc(250px + var(--sa-t))}
+  html.sb-touch #status{top:calc(86px + var(--sa-t));bottom:auto;right:calc(12px + var(--sa-r))}
+  html.sb-touch #help-btn,html.sb-touch #input-toggle{top:calc(150px + var(--sa-t))}
+  html.sb-touch #minimap{top:calc(182px + var(--sa-t));width:92px;height:92px}
+  html.sb-touch #weapon,html.sb-touch #speed{top:calc(282px + var(--sa-t))}
   html.sb-touch #prompt{bottom:calc(var(--tc-size) + 34px + var(--sa-b));max-width:88vw}
 }
 @media (prefers-reduced-motion:reduce){.tc-btn,.tc-joy,#input-toggle{transition:none}}

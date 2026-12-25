@@ -556,7 +556,7 @@
         var dx = (p.x - e) * f, dz = (p.z - t) * f;
         if (Math.hypot(dx, dz) > h / 2 - 4) return;
         c.save();
-        c.translate(p.x, p.z); c.scale(1, -1); c.rotate(n);
+        c.translate(p.x, p.z); c.scale(1, -1); c.rotate(n); c.scale(-1, 1);
         var rr2 = 3.0 / f;
         if (p.sbSchwabing === "ubahn") {
           c.fillStyle = "#0a4ea2"; c.fillRect(-rr2, -rr2, rr2 * 2, rr2 * 2);
