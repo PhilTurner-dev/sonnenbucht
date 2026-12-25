@@ -58,15 +58,15 @@
     // ---- Plätze: feste Bäume an Gehwegen, Büsche dazwischen ----
     var baume = [
       // Innenstadt: Hauptstraße und Querstraßen (wirken auf den Bildern innenstadt-mittag/abend, strasse-nacht)
-      [-88, 10.8], [-88, -10.8], [-76, 10.8], [-76, -10.8], [-100, 20], [-100, -20],
-      [-112, 10.8], [-112, -10.8], [-124, 10.8], [-124, -10.8], [-124, -132.2], [-124, -147.8],
-      [-160, 10.8], [-160, -10.8], [-167.8, 20], [-152.2, 20], [-167.8, -20], [-152.2, -20],
+      [-88, 10.8, 0], [-88, -10.8, 1], [-76, 10.8, 1], [-76, -10.8, 0], [-100, 20, 0], [-100, -20, 1],
+      [-112, 10.8, 1], [-112, -10.8, 0], [-124, 10.8, 0], [-124, -10.8, 1], [-124, -132.2, 0], [-124, -147.8, 1],
+      [-160, 10.8, 1], [-160, -10.8, 0], [-167.8, 20, 0], [-152.2, 20, 1], [-167.8, -20, 1], [-152.2, -20, 0],
       // Startgegend und Süden (Bild start-nachmittag)
-      [-58, 106], [-58, 130], [-34, 106], [-34, 130], [-12, 106], [-12, 130], [12.2, 118], [27.8, 118],
+      [-58, 106, 0], [-58, 130, 1], [-34, 106, 1], [-34, 130, 0], [-12, 106, 0], [-12, 130, 1], [12.2, 118, 1], [27.8, 118, 0],
       // Mitte und Osten (Bilder himmel-mittag, meer-nachmittag, strand-tag)
-      [12.2, 10], [12.2, -14], [27.8, 10], [27.8, -14], [12.2, 34], [27.8, 34], [12.2, -38], [27.8, -38],
-      [44, 10.8], [44, -10.8], [56, 10.8], [56, -10.8],
-      [292.2, -14], [292.2, -26], [292.2, -38], [292.2, -50], [292.2, 10], [292.2, -62]
+      [12.2, 10, 0], [12.2, -14, 1], [27.8, 10, 1], [27.8, -14, 0], [12.2, 34, 1], [27.8, 34, 0], [12.2, -38, 0], [27.8, -38, 1],
+      [44, 10.8, 1], [44, -10.8, 0], [56, 10.8, 0], [56, -10.8, 1],
+      [292.2, -14, 0], [292.2, -26, 1], [292.2, -38, 0], [292.2, -50, 1], [292.2, 10, 1], [292.2, -62, 0]
     ];
     var busche = [
       // Innenstadt
@@ -80,8 +80,7 @@
     ];
 
     // ---- Pflanzen aufstellen: nur wo wirklich frei ist ----
-    var stammPl = [], kronePl = [], buschPl = [];
-    var gruen = [0x3f9d42, 0x57b656, 0x2f8f46, 0x6cc45f, 0x49a94e];
+    var eichenPl = [], birkenPl = [], buschPl = [];
     var buschFarben = [0x58b85a, 0x3e9c4a, 0x74c964];
     var i = 0;
     function satz(liste, istBaum) {
@@ -91,11 +90,9 @@
         var s = 0.85 + ((i * 37) % 30) / 100;            // 0.85 bis 1.14, verschiedene Größen
         var ry = ((i * 53) % 628) / 100;
         if (istBaum) {
-          stammPl.push({ x: x, y: 1.1 * s, z: z, sx: s, sy: 2.2 * s, sz: s, ry: ry });
-          var f = gruen[i % gruen.length];
-          kronePl.push({ x: x, y: 2.7 * s, z: z, sx: 1.15 * s, sy: 1.05 * s, sz: 1.15 * s, ry: ry, farbe: f });
-          kronePl.push({ x: x + 0.35 * s, y: 3.3 * s, z: z - 0.25 * s, sx: 0.85 * s, sy: 0.8 * s, sz: 0.85 * s, ry: ry + 1, farbe: gruen[(i + 2) % gruen.length] });
-          kronePl.push({ x: x - 0.3 * s, y: 2.4 * s, z: z + 0.3 * s, sx: 0.8 * s, sy: 0.75 * s, sz: 0.8 * s, ry: ry + 2, farbe: gruen[(i + 4) % gruen.length] });
+          // Art 0 = Eiche, Art 1 = Birke (dritter Eintrag im Platz)
+          var platz = { x: x, y: 0.2, z: z, s: s, ry: ry };
+          if (p[2] === 1) birkenPl.push(platz); else eichenPl.push(platz);
         } else {
           var fb = buschFarben[i % buschFarben.length];
           buschPl.push({ x: x, y: 0.32 * s, z: z, sx: 0.55 * s, sy: 0.5 * s, sz: 0.55 * s, ry: ry, farbe: fb });
@@ -116,8 +113,14 @@
       plaetze.forEach(function (p, j) { r.setColorAt(j, cc.setHex(p.farbe)); });
       r.instanceColor.needsUpdate = true;
     }
-    farbig("CylinderGeometry", [0.14, 0.2, 1, 7], stammPl);
-    farbig("SphereGeometry", [1, 10, 8], kronePl);
+
+    // Laubbäume aus Blender: Eiche (kräftig, dunkelgrün) und Birke (schlank, hellgrün)
+    // – je ein InstancedMesh, alle Bäume einer Art teilen sich Geometrie und Material.
+    function blaum(name, liste) {
+      if (liste.length && window.SB_TEILE) SB_TEILE.modell(g, name, liste);
+    }
+    blaum("eiche", eichenPl);
+    blaum("birke", birkenPl);
     farbig("SphereGeometry", [1, 10, 8], buschPl);
   }
 
