@@ -4,7 +4,7 @@
  *
  * Grundsätze:
  *  - Bis zum Start im Leben-Modus fügt das Modul nur die Auswahlkarte im Startmenü hinzu. Alle Eingriffe in die
- *    Spielinstanz (window.__SB_GAME) und alle 3D-Objekte entstehen erst in activate(). Gut/Böse laufen unberührt.
+ *    Spielinstanz (window.__SB_GAME) und alle 3D-Objekte entstehen erst in activate(). In Gut/Böse läuft nur der Wald mit (gastStart).
  *  - Eigener Spielstand unter "sb_life_v1". Der Spielstand von Gut/Böse wird im Leben-Modus nie geschrieben.
  *  - Neue Meshes tragen userData.sbPerfSkip, damit perf.js sie nicht in statische Batches einfriert.
  *    Gleichartige Quader liegen selbst in wenigen InstancedMeshes (wenig Draw-Calls auf dem iPhone).
@@ -13,6 +13,8 @@
  * Schnittstelle für weitere Module: window.__SB_LIFE und das Ereignis "sb-life-start" auf window.
  * Erweiterungen (z. B. tierhandlung.js) tragen sich vorher in window.__SB_LIFE_PLUS ein, alle Felder sind freiwillig:
  *   { id, orte, laeden, moebel, stand(roh), start(api), takt(g, dt), aktion(g), aktionZuletzt(g), handy: { id, name, zeige(b) } }
+ *   ueberall: true startet die Erweiterung auch in Gut und Böse. Dann ist api.gast gesetzt: ohne Geld, Energie und Handy.
+ *   Wechselt man danach in den Leben-Modus, wird start(api) ein zweites Mal mit der neuen api aufgerufen.
  */
 (function () {
   "use strict";
@@ -20,7 +22,7 @@
   // ====================================================================
   // Daten
   // ====================================================================
-  var LS_SAVE = "sb_life_v1", LS_MENU = "sb_life_menu";
+  var LS_SAVE = "sb_life_v1", LS_MENU = "sb_life_menu", LS_GAST = "sb_wald_v1", GAST = false;
   var START_GELD = 150;
   var RAEUBER_GRENZE = 100;      // Nebenjob Räuber nur unter diesem Kontostand
   var MOEBEL_MAX = 10;           // kein Möbelstück kostet mehr
@@ -920,7 +922,7 @@
     if (!UI.render) return;
     var y = neu === true ? 0 : UI.body.scrollTop;
     var fokus = UI.body.contains(document.activeElement);
-    UI.money.textContent = euro(L.st.geld);
+    UI.money.textContent = L.aktiv ? euro(L.st.geld) : "";
     UI.nav.textContent = "";
     if (UI.tabs) UI.tabs.forEach(function (t) {
       UI.nav.append(h("button", { cls: "lf-tab", text: t[1], attr: { "aria-pressed": String(t[0] === UI.tab) }, on: function () { UI.tab = t[0]; renderPanel(true); } }));
@@ -1289,6 +1291,64 @@
     e.prompt = a ? "E  " + a.label : L.game.player.car ? (document.documentElement.classList.contains("sb-touch") ? "" : "E  Aussteigen") : !L.shift && !L.drinnen && !swimming() && parkedCar(L.game, 3.8) ? "E  Einsteigen" : "";
   }
 
+  // Etagenhöhe über eine eigene Gruppe, damit auch die von perf.js gebündelten Körperteile mitgehen
+  function hoehe(g) {
+    if (L.lift) return;
+    var oSync = g.syncActors, oCam = g.updateCamera;
+    L.lift = new K.Group();
+    g.world.scene.add(L.lift); L.lift.add(g.playerVis.group);
+    g.syncActors = function () { L.lift.position.y = this.player.car ? 0 : L.y; oSync.apply(this, arguments); };
+    g.updateCamera = function (dt) {
+      var a = window.__AIM; if (a && L.aktiv) a.want = a.rmb = false;
+      // Die Grundkamera rechnet auf Bodenhöhe; die Etagenhöhe kommt danach weich dazu
+      var y = this.snapCam ? L.y : L.kamY + (L.y - L.kamY) * (1 - Math.exp(-9 * (dt || 0)));
+      this.camPos.y -= L.kamY; this.look.y -= L.kamY;
+      oCam.apply(this, arguments);
+      this.camPos.y += y; this.look.y += y; L.kamY = y;
+      if (y > 0.001) { this.camera.position.copy(this.camPos); this.camera.lookAt(this.look); }
+      cutaway(this);
+    };
+  }
+
+  // ====================================================================
+  // Gut und Böse: nur Erweiterungen mit "ueberall" (der Wald), mit eigenem Spielstand unter LS_GAST.
+  // Geld, Energie, Handy und der Spielstand vom Leben-Modus bleiben unberührt.
+  // ====================================================================
+  function gastStart(g) {
+    var teile = PLUS.filter(function (e) { return e.ueberall; }), roh = null, st = { energie: 100 }, hud = g.hud, jetzt = null;
+    GAST = true;
+    if (!teile.length) return;
+    try { roh = JSON.parse(readLS(LS_GAST)); } catch (e) {}
+    teile.forEach(function (e) { if (e.stand) st[e.id] = e.stand(roh && roh[e.id] || null); });
+    findProtos(g.world.scene);
+    L.game = g; buildPanel(); hoehe(g);
+    var a = api(g);
+    a.gast = true; a.st = function () { return st; }; a.energie = a.verdiene = function () {};
+    a.sichern = function () { writeLS(LS_GAST, JSON.stringify(st)); };
+    teile.forEach(function (e) { e.start(a); });
+    function aktion(art) { for (var i = 0; i < teile.length; i++) { var x = teile[i][art] && teile[i][art](g); if (x) return x; } return null; }
+    var oSim = g.sim, oInteract = g.interact, oFire = g.tryFire, oUpdate = hud.update, oMap = hud.drawMinimap;
+    g.sim = function (dt) { oSim.apply(this, arguments); if (this.mode === "play" && !L.aktiv) teile.forEach(function (e) { e.takt(g, dt); }); };
+    // Oben im Baumhaus wird nicht geschossen
+    g.tryFire = function () { if (!L.aktiv && L.y > 0) return; return oFire.apply(this, arguments); };
+    hud.update = function (e) {
+      jetzt = null;
+      if (!L.aktiv && !g.player.car && !swimming()) {
+        var x = !e.prompt || /Einsteigen/.test(e.prompt) ? aktion("aktion") : null;
+        if (!x && !e.prompt) x = aktion("aktionZuletzt");
+        if (x) { jetzt = x; e.prompt = "E  " + x.label; }
+      }
+      return oUpdate.apply(this, arguments);
+    };
+    g.interact = function () {
+      // Nur wenn der Hinweis wirklich dasteht: Aufträge, Läden und Bank gehen vor
+      var p = document.getElementById("prompt");
+      if (!L.aktiv && this.mode === "play" && jetzt && !this.player.car && p && p.textContent.indexOf(jetzt.label) >= 0) { jetzt.fn(); return; }
+      return oInteract.apply(this, arguments);
+    };
+    hud.drawMinimap = function (e, t, n) { oMap.apply(this, arguments); if (!L.aktiv) drawIcons(hud, e, t, n, teile); };
+  }
+
   // ====================================================================
   // Aktivierung: erst hier wird die Spielinstanz angepasst
   // ====================================================================
@@ -1325,26 +1385,14 @@
       var t = target(), f = this.focus();
       return t || { id: id, name: "", x: f.x, z: f.z };
     };
-    var oMarker = hud.setMarker, oToast = hud.toast, oMap = hud.drawMinimap, oSync = g.syncActors, oSim = g.sim, oInteract = g.interact, oCam = g.updateCamera;
+    var oMarker = hud.setMarker, oToast = hud.toast, oMap = hud.drawMinimap, oSim = g.sim, oInteract = g.interact;
     hud.setMarker = function (e) { oMarker.call(this, target() ? e : null); };
     hud.toast = function (t) {
       if (/Gegner|Vipers|Sirene|Rolle:/.test(t)) return;
       oToast.call(this, t.replace(" Schießen geht im Wasser nicht.", ""));
     };
-    // Etagenhöhe über eine eigene Gruppe, damit auch die von perf.js gebündelten Körperteile mitgehen
-    var lift = new K.Group();
-    scene.add(lift); lift.add(g.playerVis.group);
-    g.syncActors = function () { lift.position.y = this.player.car ? 0 : L.y; oSync.apply(this, arguments); this.world.beacon.visible = !!target(); };
-    g.updateCamera = function (dt) {
-      var a = window.__AIM; if (a) a.want = a.rmb = false;
-      // Die Grundkamera rechnet auf Bodenhöhe; die Etagenhöhe kommt danach weich dazu
-      var y = this.snapCam ? L.y : L.kamY + (L.y - L.kamY) * (1 - Math.exp(-9 * (dt || 0)));
-      this.camPos.y -= L.kamY; this.look.y -= L.kamY;
-      oCam.apply(this, arguments);
-      this.camPos.y += y; this.look.y += y; L.kamY = y;
-      if (y > 0.001) { this.camera.position.copy(this.camPos); this.camera.lookAt(this.look); }
-      cutaway(this);
-    };
+    hoehe(g);
+    g.syncActors = (function (vorher) { return function () { vorher.apply(this, arguments); this.world.beacon.visible = !!target(); }; })(g.syncActors);
     g.sim = function (dt) { oSim.apply(this, arguments); if (this.mode === "play") lifeTick(this, dt); };
     g.interact = function () {
       if (this.mode !== "play") return;
@@ -1391,7 +1439,7 @@
   }
 
   // Die Minikarte ist im Leben-Modus per CSS seitenrichtig gespiegelt; Zeichen werden daher gegengespiegelt.
-  function drawIcons(hud, px, pz, yaw) {
+  function drawIcons(hud, px, pz, yaw, teile) {
     var c = hud.ctx, R = 84, f = R / 125;
     c.save(); c.setTransform(2, 0, 0, 2, 0, 0);
     c.beginPath(); c.arc(R, R, R - 1, 0, 7); c.clip();
@@ -1404,6 +1452,7 @@
       c.fillStyle = "#fff"; c.font = "800 8px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, 0, 0.5);
       c.restore();
     }
+    if (teile) { teile.forEach(function (e) { Object.keys(e.orte).forEach(function (id) { var o = e.orte[id]; icon(o.x, o.z, "#3c7a35", o.name.charAt(0)); }); }); c.restore(); return; }
     Object.keys(ORTE).forEach(function (id) { var o = ORTE[id]; icon(o.x, o.z || FRONT + 5, "#" + ("00000" + (id === "stadion" ? 0x3c7a35 : o.akzent).toString(16)).slice(-6), o.name.charAt(0)); });
     PLOTS.forEach(function (q) { var mein = L.st.haus && L.st.haus.platz === q.id; icon(q.x, q.z, mein ? "#ff5d45" : "#6b8f4a", mein ? "⌂" : String(q.id)); });
     c.restore();
@@ -1449,6 +1498,7 @@
       ".lf-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.lf-tile{min-height:72px;border-radius:14px;background:#f4ecdc;color:#26303a;font-size:26px}.lf-tile.ok{background:#3c9a4a;color:#fff;opacity:1}.lf-tile.bad{animation:lfshake .3s}@keyframes lfshake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}",
       ".lf-goal{position:relative;height:84px;margin:10px 16px 16px;border-radius:12px;background:#4f9a45;box-shadow:inset 0 0 0 3px #fff}.lf-goal .z{position:absolute;top:3px;bottom:3px;background:#b9ec6a;border-radius:6px}.lf-goal .m{position:absolute;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;font:normal 34px/40px sans-serif;text-align:center}",
       ".lf-bar{height:14px;margin:0 6px 10px;border-radius:99px;background:#ffffff1f;overflow:hidden}.lf-bar i{display:block;height:100%;background:#b9ec6a;transition:width .2s}",
+      ".sb-tierbild{flex:none;width:64px;height:64px;border-radius:14px}.sb-tk{display:flex;gap:14px;align-items:center;padding:10px 6px}.sb-tk>.sb-tierbild{width:132px;height:132px;border-radius:20px}.sb-tk>div{flex:1;min-width:0}.sb-tk b{font-size:19px}.sb-tk p{margin:4px 0 10px;font-size:15px;line-height:1.35;color:#d9d2cc}@media (max-width:520px){.sb-tk>.sb-tierbild{width:104px;height:104px}.sb-tierbild{width:52px;height:52px}}",
       ".lf-map{position:relative;border-radius:14px;overflow:hidden}.lf-map canvas{display:block;width:100%;height:auto}.lf-pin{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;background:#3c7a35;color:#fff;font-size:17px;box-shadow:0 0 0 2px #fff,0 4px 10px #0007}.lf-pin.on{background:#ff5d45}",
       "@media (max-width:520px){#sb-life-panel{padding:calc(8px + env(safe-area-inset-top,0px)) 8px calc(8px + env(safe-area-inset-bottom,0px))}.lf-body{padding-left:10px!important;padding-right:10px!important}.lf-row{gap:8px;padding:10px}.lf-tab{padding:8px 9px;font-size:14px}.lf-map .lf-pin{width:44px;height:44px}}",
       // iPhone hoch: Uhr, Knöpfe und Leiste so setzen, dass sich nichts überlappt
@@ -1465,6 +1515,13 @@
     UI.phone = h("button", { text: "Handy", attr: { id: "sb-life-phone", title: "Handy (Taste H)" }, on: tap(function () { openPhone(); }) });
     UI.tool = h("div", { attr: { id: "sb-life-tool" } });
     hudEl.append(UI.phone, UI.tool);
+    buildPanel();
+    var hp = document.querySelector("#status .hp-row span");
+    if (hp) hp.textContent = "Energie";
+  }
+  // Fenster für alle Modi
+  function buildPanel() {
+    if (UI.panel) return;
     UI.title = h("h2", { attr: { id: "sb-life-title" } }); UI.money = h("span", { cls: "lf-money" }); UI.nav = h("nav"); UI.body = h("div", { cls: "lf-body" });
     UI.box = h("div", { cls: "lf-box", attr: { role: "dialog", "aria-modal": "true", "aria-labelledby": "sb-life-title", tabindex: "-1" } },
       h("header", {}, UI.title, UI.money, h("button", { cls: "lf-x", text: "✕", attr: { "aria-label": "Schließen" }, on: closePanel })), UI.nav, UI.body);
@@ -1485,15 +1542,14 @@
       if (e.key !== "Escape") e.stopPropagation();
     });
     window.addEventListener("keydown", function (e) {
-      if (e.repeat || !L.aktiv) return;
+      if (e.repeat) return;
       var offen = UI.panel.classList.contains("on");
       if (e.code === "Escape" && offen) closePanel();
+      else if (!L.aktiv) return;
       else if (e.code === "Escape" && L.bau) stopBau();
       else if (e.code === "KeyH" && L.game.mode === "play") openPhone();
       else if (e.code === "KeyR" && L.game.mode === "play") turnBau();
     });
-    var hp = document.querySelector("#status .hp-row span");
-    if (hp) hp.textContent = "Energie";
   }
 
   // ---------- Startmenü ----------
@@ -1547,6 +1603,11 @@
       }
     }, true);
     if (L.gewaehlt) zeige();
+    var oBegin = g.begin;
+    g.begin = function () {
+      if (!L.aktiv && !GAST) { try { gastStart(this); } catch (e) { console.warn("Sonnenbucht Wald", e); } }
+      return oBegin.apply(this, arguments);
+    };
   }
 
   window.__SB_LIFE = {

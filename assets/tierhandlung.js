@@ -352,9 +352,7 @@
   function start(api) {
     A = api;
     var s = document.createElement("style");
-    s.textContent = ".sb-tierbild{flex:none;width:64px;height:64px;border-radius:14px}.sb-tk{display:flex;gap:14px;align-items:center;padding:10px 6px}.sb-tk>.sb-tierbild{width:132px;height:132px;border-radius:20px}.sb-tk>div{flex:1;min-width:0}.sb-tk b{font-size:19px}.sb-tk p{margin:4px 0 10px;font-size:15px;line-height:1.35;color:#d9d2cc}" +
-      ".sb-tb{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}.sb-tb span{width:38px}.sb-tb .lf-bar{flex:1;margin:4px 0}.sb-tf{display:flex;gap:8px;flex-wrap:wrap}.sb-tw{padding:4px;border-radius:18px;background:#ffffff14;line-height:0}.sb-tw[aria-pressed=true]{background:#b9ec6a}" +
-      "@media (max-width:520px){.sb-tk>.sb-tierbild{width:104px;height:104px}.sb-tierbild{width:52px;height:52px}}";
+    s.textContent = ".sb-tb{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}.sb-tb span{width:38px}.sb-tb .lf-bar{flex:1;margin:4px 0}.sb-tf{display:flex;gap:8px;flex-wrap:wrap}.sb-tw{padding:4px;border-radius:18px;background:#ffffff14;line-height:0}.sb-tw[aria-pressed=true]{background:#b9ec6a}";
     document.head.appendChild(s);
     S.herz = T.herzen(A.g.world.scene);
     gartenBauen(); heimPruefen();
