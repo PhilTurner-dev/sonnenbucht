@@ -10,6 +10,7 @@
 
   var STUFEN = [{ ab: 0, name: "Neu kennengelernt" }, { ab: 3, name: "Bekannt" }, { ab: 9, name: "Befreundet" }, { ab: 18, name: "Beste Freunde" }];
   var PAUSE = 40;            // Sekunden, bis dasselbe wieder Freundschaftspunkte bringt
+  var ABSTAND = 0.8;         // Meter, näher kommt man zu Fuß an niemanden heran
   var GELD_MAX = 20, PUNKTE_MAX = 5;
   var ARTEN = { gehe: 1, bringe: 1, rede: 1, ereignis: 1 };
 
@@ -273,6 +274,12 @@
       v.group.visible = d < 60;
       p.ruf.visible = v.group.visible && wichtig(b);
       if (!v.group.visible) return;
+      // Fest wie eine Person: Wer hineinläuft, gleitet außen vorbei (Wände bleiben Wände)
+      if (d < ABSTAND && !pl.car && Math.abs(pl.y || 0) < 1.8) {
+        var rx = d > 0.01 ? (pl.x - p.x) / d : 0, rz = d > 0.01 ? (pl.z - p.z) / d : -1;
+        var n = G.moveCircle(pl.x, pl.z, rx * (ABSTAND - d), rz * (ABSTAND - d), 0.42);
+        pl.x = n.x; pl.z = n.z;
+      }
       p.ruf.position.set(p.x, Math.sin(zeit * 3) * 0.06, p.z); p.ruf.rotation.y = zeit * 1.5;
       p.dreh += Math.atan2(Math.sin(soll - p.dreh), Math.cos(soll - p.dreh)) * Math.min(1, dt * 6);
       var a = p.tut === "winken" && p.t < 2.4, t = p.tut === "tanzen" && p.t < 8, atem = Math.sin(zeit * 1.6 + p.gang) * 0.04;
