@@ -975,7 +975,7 @@
         var dx = (x - e) * f, dz = (z - t) * f;
         var dist = Math.hypot(dx, dz), lim = h / 2 - 7;
         if (dist > lim) { x = e + (x - e) * lim / dist; z = t + (z - t) * lim / dist; }
-        c.save(); c.translate(x, z); c.scale(1, -1); c.rotate(n); draw(1 / f, dist > lim); c.restore();
+        c.save(); c.translate(x, z); c.scale(1, -1); c.rotate(n); c.scale(-1, 1); draw(1 / f, dist > lim); c.restore();
       }
       // Gefängnis
       icon((PR.x0 + PR.x1) / 2, (PR.z0 + PR.z1) / 2, function (u, edge) {

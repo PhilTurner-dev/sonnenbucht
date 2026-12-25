@@ -1301,7 +1301,6 @@
       ".life-ctl{display:none}html.sb-life-sel .controls:not(.life-ctl){display:none}html.sb-life-sel .life-ctl{display:grid}",
       // Im Leben-Modus nicht gebraucht
       "html.sb-life #sb-gp2-hud,html.sb-life #weapon,html.sb-life #crosshair,html.sb-life #aim-overlay,html.sb-life #alert,html.sb-life #armor-row,html.sb-life #tc-fire,html.sb-life #tc-weapon,html.sb-life #tc-medkit,html.sb-life #tc-aim{display:none!important}",
-      "html.sb-life #minimap{transform:scaleX(-1)}",
       "html.sb-life .on-foot #tc-action{width:88px;height:88px;right:0;bottom:0;font-size:13px}",
       // Handy-Knopf und Leiste
       "#sb-life-phone{position:absolute;z-index:3;right:22px;bottom:136px;min-width:44px;min-height:44px;padding:8px 16px;border-radius:999px;background:linear-gradient(135deg,#8fe36b,#ffd35a);color:#14220c;font-size:15px;font-weight:800;pointer-events:auto;touch-action:manipulation;box-shadow:0 8px 20px #0005}",
