@@ -338,5 +338,5 @@
     } catch (e) { console.warn("Sonnenbucht Tierbild", e); return null; }
   }
 
-  window.__SB_TIERE = { arten: ARTEN, schar: schar, streuner: streuner, gehe: gehe, herzen: herzen, bild: bild };
+  window.__SB_TIERE = { gelenk: { bein: bein, kopf: kopf, schwanz: schwanz, fluegel: fluegel, mit: mit }, arten: ARTEN, schar: schar, streuner: streuner, gehe: gehe, herzen: herzen, bild: bild };
 })();
