@@ -9,7 +9,7 @@
 (function () {
   "use strict";
 
-  var SCHLUESSEL = "", ZIEL = "https://eu.i.posthog.com/batch/";
+  var SCHLUESSEL = "phc_CKNStHQH6cucQwcg7NwFvWvPBBVwT6vKeDsYyHR9SfTR", ZIEL = "https://eu.i.posthog.com/batch/";
   var LS_AUS = "sb_messung_aus", LS_NR = "sb_messung_nr", JAHR = 365 * 864e5, SENDEN_ALLE = 300, PAUSE = 60; // Sekunden; nach PAUSE ohne Eingabe zählt die Zeit nicht mehr
   var zeiten = {}, begonnen = {}, nr = "", eingabe = 0, uhr = 0, seit = 0;
 
