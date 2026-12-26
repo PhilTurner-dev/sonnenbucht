@@ -20,6 +20,10 @@ const server = http.createServer((q, a) => {
   fs.createReadStream(datei).pipe(a);
 });
 
+// Nur auf den Beginn des Ladens warten: Das Spiel baut die Welt manchmal schon vor dem load-Ereignis auf, und das dauert
+// auf langsamen Rechnern länger als die 30 Sekunden von Playwright. Ob alles fertig ist, prüft starte() mit eigener Frist.
+const LADEN = { waitUntil: "commit" };
+
 async function oeffne(browser, adresse, geraet, stand) {
   const kontext = await browser.newContext(geraet), seite = await kontext.newPage(), fehler = [];
   seite.on("pageerror", (e) => fehler.push("Fehler im Code: " + e.message));
@@ -28,7 +32,7 @@ async function oeffne(browser, adresse, geraet, stand) {
   seite.on("request", (r) => { if (!r.url().startsWith(adresse) && !/^(data|blob):/.test(r.url())) fehler.push("Zugriff nach außen: " + new URL(r.url()).host); });
   seite.on("response", (r) => { if (r.status() >= 400) fehler.push("Datei fehlt: " + new URL(r.url()).pathname); });
   if (stand) await kontext.addInitScript((s) => { if (!sessionStorage.getItem("gesetzt")) { sessionStorage.setItem("gesetzt", "1"); Object.keys(s).forEach((k) => localStorage.setItem(k, s[k])); } }, stand);
-  await seite.goto(adresse);
+  await seite.goto(adresse, LADEN);
   return { seite, fehler, kontext };
 }
 
@@ -80,7 +84,7 @@ const FAELLE = {
       const stand = await seite.evaluate(() => window.__SB_LIFE.stand());
       Object.keys(BEISPIEL).forEach((k) => { if (!gleich(BEISPIEL[k], stand[k])) fehler.push("Spielstand verliert „" + k + "“ " + mal); });
       Object.keys(stand).forEach((k) => { if (!(k in BEISPIEL)) fehler.push("„" + k + "“ ist neu im Spielstand. Bitte ein Beispiel in werkzeuge/spielstand-leben.json ergänzen"); });
-      if (mal === "beim Laden") await seite.reload();
+      if (mal === "beim Laden") await seite.reload(LADEN);
     }
     await kontext.close();
     return { fehler };
@@ -90,7 +94,7 @@ const FAELLE = {
     const { seite, fehler, kontext } = await oeffne(browser, adresse, HANDY);
     await starte(seite, "gut");
     const geld = await seite.evaluate(() => { window.__SUN.money(1234); return window.__SB_GAME.save.money; });
-    await seite.reload();
+    await seite.reload(LADEN);
     await starte(seite, "gut");
     if (await seite.evaluate(() => window.__SB_GAME.save.money) !== geld) fehler.push("Das Geld ist nach dem Neuladen weg");
     await kontext.close();
