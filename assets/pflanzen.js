@@ -80,8 +80,7 @@
     ];
 
     // ---- Pflanzen aufstellen: nur wo wirklich frei ist ----
-    var eichenPl = [], birkenPl = [], buschPl = [];
-    var buschFarben = [0x58b85a, 0x3e9c4a, 0x74c964];
+    var eichenPl = [], birkenPl = [], buschPl = [], grasPl = [], grasPl2 = [];
     var i = 0;
     function satz(liste, istBaum) {
       liste.forEach(function (p) {
@@ -93,10 +92,16 @@
           // Art 0 = Eiche, Art 1 = Birke (dritter Eintrag im Platz)
           var platz = { x: x, y: 0.2, z: z, s: s, ry: ry };
           if (p[2] === 1) birkenPl.push(platz); else eichenPl.push(platz);
+          // Ziergras-Büschel neben dem Baum, seitlich versetzt, auf dem Boden (y = 0.2);
+          // bis zu zwei pro Baum, insgesamt höchstens 40 Stück (zwei InstancedMeshes à 20)
+          var gl = grasPl.length + grasPl2.length >= 40 ? null : (grasPl.length < 20 ? grasPl : grasPl2);
+          for (var k2 = 0; k2 < 2 && gl; k2++) {
+            var ga = ry * 2.3 + k2 * Math.PI, gx = x + Math.cos(ga) * 1.15, gz = z + Math.sin(ga) * 1.15;
+            if (frei(gx, gz)) { gl.push({ x: gx, y: 0.2, z: gz, s: 1.15 + ((i * 29 + k2 * 13) % 40) / 100, ry: ry + 1.7 + k2 }); if (gl.length >= 20) gl = null; }
+          }
         } else {
-          var fb = buschFarben[i % buschFarben.length];
-          buschPl.push({ x: x, y: 0.32 * s, z: z, sx: 0.55 * s, sy: 0.5 * s, sz: 0.55 * s, ry: ry, farbe: fb });
-          buschPl.push({ x: x + 0.4 * s, y: 0.26 * s, z: z + 0.2 * s, sx: 0.4 * s, sy: 0.38 * s, sz: 0.4 * s, ry: ry + 1, farbe: buschFarben[(i + 1) % buschFarben.length] });
+          // Blühender Busch aus Blender: eine Figur pro Platz, Höhe 0.86, Unterkante leicht darunter
+          buschPl.push({ x: x, y: 0.27, z: z, s: 0.95 * s, ry: ry });
         }
         i++;
       });
@@ -121,7 +126,10 @@
     }
     blaum("eiche", eichenPl);
     blaum("birke", birkenPl);
-    farbig("SphereGeometry", [1, 10, 8], buschPl);
+    // Blühende Büsche und Ziergras: je ein InstancedMesh, alle Stück teilen Geometrie und Material
+    blaum("bluehbusch", buschPl);
+    blaum("ziergras", grasPl, { schatten: false });
+    if (grasPl2.length) blaum("ziergras", grasPl2, { schatten: false });
   }
 
   var warten = setInterval(function () { if (window.__SB_GAME && window.__SB_GAME.hud && window.__SB_GAME.world) { clearInterval(warten); start(window.__SB_GAME); } }, 200);
