@@ -101,6 +101,42 @@ const FAELLE = {
     return { fehler };
   },
 
+  // Unter einer erfundenen Adresse gibt sich die Seite als veröffentlicht aus. Das Ziel der Messung ist nachgestellt, es geht nichts hinaus.
+  async messung(browser, adresse) {
+    const kontext = await browser.newContext(HANDY), seite = await kontext.newPage(), fehler = [], pakete = [], online = "https://pruefung.github.io/";
+    seite.on("pageerror", (e) => fehler.push("Fehler im Code: " + e.message));
+    await kontext.route("**/*", async (r) => {
+      const url = r.request().url();
+      if (url === "https://eu.i.posthog.com/batch/") { pakete.push(JSON.parse(r.request().postData())); return r.fulfill({ status: 200, body: "{}" }); }
+      if (!url.startsWith(online)) { fehler.push("Zugriff nach außen: " + new URL(url).host); return r.abort(); }
+      const a = await r.fetch({ url: adresse + url.slice(online.length) });
+      if (!url.includes("assets/messung.js")) return r.fulfill({ response: a });
+      return r.fulfill({ response: a, body: (await a.text()).replace(/SCHLUESSEL = "[^"]*"/, 'SCHLUESSEL = "phc_pruefung"') });
+    });
+    const verlasse = () => seite.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+    await seite.goto(online, LADEN);
+    await starte(seite, "leben");
+    await seite.mouse.click(400, 100);
+    await seite.waitForTimeout(6000);
+    await verlasse(); await seite.waitForTimeout(1000);
+    const ereignisse = pakete.flatMap((p) => p.batch);
+    if (!ereignisse.some((e) => e.event === "spielstart" && e.properties.modus === "Leben")) fehler.push("Der Spielstart wird nicht gezählt");
+    if (!ereignisse.some((e) => e.event === "spielzeit" && e.properties.ort && e.properties.sekunden > 0)) fehler.push("Die Spielzeit wird nicht gezählt");
+    const erlaubt = ["$process_person_profile", "$geoip_disable", "modus", "ort", "tun", "sekunden"];
+    ereignisse.forEach((e) => Object.keys(e.properties).forEach((k) => { if (!erlaubt.includes(k)) fehler.push("Die Messung sendet zu viel: " + k); }));
+    const nummern = new Set(ereignisse.map((e) => e.distinct_id)), gemerkt = () => seite.evaluate(() => localStorage.getItem("sb_messung_nr"));
+    if (nummern.size !== 1 || !(await gemerkt() || "").startsWith([...nummern][0] + "|")) fehler.push("Die Zufallsnummer bleibt nicht gleich");
+    const vorher = pakete.length;
+    await seite.evaluate(() => document.querySelector("#sb-messung button").click());
+    await seite.mouse.click(400, 100);
+    await seite.waitForTimeout(3000);
+    await verlasse(); await seite.waitForTimeout(500);
+    if (pakete.length !== vorher) fehler.push("Nach dem Ausschalten wird weiter gesendet");
+    if (await gemerkt()) fehler.push("Nach dem Ausschalten bleibt die Zufallsnummer gespeichert");
+    await kontext.close();
+    return { fehler, info: ereignisse.length + " Ereignisse" };
+  },
+
   // Unlesbare Spielstände dürfen den Start nicht verhindern
   async standKaputt(browser, adresse) {
     const { seite, fehler, kontext } = await oeffne(browser, adresse, HANDY, { sb_life_v1: "{kaputt", "sonnenbucht-save-v1": "[1", sb_figur_v1: "null" });
@@ -124,7 +160,7 @@ function gleich(soll, ist) {
   const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const liste = [
     ["Gut, Handy", "modus", "gut", HANDY], ["Böse, Handy", "modus", "boese", HANDY], ["Leben, Handy", "modus", "leben", HANDY], ["Leben, Computer", "modus", "leben", COMPUTER],
-    ["Spielstand Leben", "standLeben"], ["Spielstand Gut", "standGut"], ["Kaputter Spielstand", "standKaputt"]
+    ["Spielstand Leben", "standLeben"], ["Spielstand Gut", "standGut"], ["Kaputter Spielstand", "standKaputt"], ["Messung", "messung"]
   ].filter((f) => f[0].includes(process.argv[2] || ""));
   if (!liste.length) throw new Error("Keine Prüfung heißt so: " + process.argv[2]);
   let schlecht = 0;

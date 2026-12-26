@@ -6,7 +6,7 @@ Jeder Pull Request wird automatisch geprüft. Erst wenn alles grün ist, kommt e
 | --- | --- | --- |
 | Persönliche Daten | `node werkzeuge/pruefe-daten.js origin/main` | E-Mail-Adressen, Benutzerordner und private Links in Dateien und neuen Commits. Namen erkennt sie nicht |
 | Kennungen | `node werkzeuge/versionen.js --pruefe` | Geänderte Dateien ohne neue Kennung in `index.html` |
-| Spiel | `node werkzeuge/pruefe-spiel.js` | Fehler beim Start in Gut, Böse und Leben, verlorene Spielstände, zu viele Zeichenaufrufe, Zugriffe nach außen |
+| Spiel | `node werkzeuge/pruefe-spiel.js` | Fehler beim Start in Gut, Böse und Leben, verlorene Spielstände, zu viele Zeichenaufrufe, Zugriffe nach außen, eine Messung, die zu viel sendet oder sich nicht ausschalten lässt |
 
 Die Prüfung läuft ohne Grafikkarte. Wie flüssig das Spiel auf einem echten iPhone ist, zeigt sie nicht.
 
