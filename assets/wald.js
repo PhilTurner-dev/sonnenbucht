@@ -281,9 +281,10 @@
     return [r % 2 ? b[2] : b[0], b[1], r % 2 ? b[0] : b[2], x + px, y + b[4], z + pz, b[6], kx, kz];
   }
   function bautenZeigen() {
-    A.drop(S.bauten); S.bauten = null; var p = [];
-    ws().bauten.forEach(function (b) { bauteil(b.id).teile.forEach(function (q) { p.push(dreh(q, b.x, A.boden + 0.02, b.z, b.r)); }); });
+    A.drop(S.bauten); S.bauten = null; var p = [], schoen = window.__SB_WALDBAUTEN;
+    ws().bauten.forEach(function (b) { if (!schoen || !schoen.hat(b.id)) bauteil(b.id).teile.forEach(function (q) { p.push(dreh(q, b.x, A.boden + 0.02, b.z, b.r)); }); });
     if (p.length) { S.bauten = A.boxes(p); A.g.world.scene.add(S.bauten); }
+    if (schoen) { schoen.zeigen(A.g, ws().bauten, A.boden + 0.02); schoen.sichtbar(!S.weit); }
     // Wo etwas steht, wächst kein Baum mehr nach
     S.baeume.forEach(function (q) { var alt = !!q.verbaut; q.verbaut = ws().bauten.some(function (b) { var r = bauteil(b.id).r; return Math.abs(b.x - q.x) < Math.max(r[0], r[1]) + 0.9 && Math.abs(b.z - q.z) < Math.max(r[0], r[1]) + 0.9; }); if (q.verbaut !== alt) { q.wuchs = q.verbaut ? 0 : 0.3; q.weg = false; q.kipp = 0; baumSetzen(q); } });
     stuempfe(); kollision();
@@ -446,7 +447,7 @@
     if (S.oben !== null) obenBleiben(dt);
     // Weit weg wird der Wald gar nicht gezeichnet
     var weit = Math.hypot(Math.max(W.x0 - c.x, 0, c.x - W.x1), Math.max(W.z0 - c.z, 0)) > 130;
-    if (weit !== S.weit) { S.weit = weit; S.alles.forEach(function (m) { m.visible = !weit && m.count > 0; }); S.haus.forEach(function (h) { h.mesh.visible = !weit; if (h.schild) h.schild.visible = !weit; }); if (S.bauten) S.bauten.visible = !weit; }
+    if (weit !== S.weit) { S.weit = weit; S.alles.forEach(function (m) { m.visible = !weit && m.count > 0; }); S.haus.forEach(function (h) { h.mesh.visible = !weit; if (h.schild) h.schild.visible = !weit; }); if (S.bauten) S.bauten.visible = !weit; if (window.__SB_WALDBAUTEN) window.__SB_WALDBAUTEN.sichtbar(!weit); }
     if (S.fall.length) S.fall = S.fall.filter(function (q) { return baumFaellt(q, dt); });
     S.uhr = (S.uhr || 0) + dt; if (S.uhr > 0.5) { wachsen(S.uhr); S.uhr = 0; }
     if (S.bau) { if (p.car || p.z < W.z0 - 20 || g.keys.has("Escape")) bauEnde(); else bauTakt(g); }
