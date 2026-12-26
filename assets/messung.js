@@ -93,7 +93,7 @@
     var karte = document.querySelector("#start .card");
     if (!karte) return;
     var d = document.createElement("details"), s = document.createElement("summary"), p = document.createElement("p"), b = document.createElement("button");
-    d.id = "sb-messung"; d.style.cssText = "margin-top:14px;font-size:13px;line-height:1.45;opacity:.85";
+    d.id = "sb-messung"; d.style.cssText = "margin-top:14px;padding:4px 12px 10px;border-radius:12px;background:rgba(20,24,38,.72);font-size:13px;line-height:1.45";
     s.textContent = "Für Eltern: Was das Spiel zählt"; s.style.cssText = "cursor:pointer;padding:6px 0";
     p.style.margin = "4px 0 10px";
     p.textContent = "Das Spiel zählt grob mit, welcher Modus gespielt wird und wie lange an welchem Ort im Spiel. So sehen wir, was Spaß macht. " +
