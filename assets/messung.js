@@ -1,8 +1,10 @@
 /*
  * Sonnenbucht – grobe Nutzungsmessung: welcher Modus gespielt wird und wie lange an welchem Ort im Spiel
- * Gesendet werden nur zwei Ereignisse an PostHog (Server in der EU):
+ * Gesendet werden nur drei Ereignisse an PostHog (Server in der EU):
  *   "spielstart" { modus }                     einmal je Modus und Besuch
  *   "spielzeit"  { modus, ort, tun, sekunden } gebündelt alle fünf Minuten und beim Verlassen der Seite
+ *   "abruf"      { art }                       Aufruf durch ein Programm: "erkannt" (Bot, Link-Vorschau) oder "ohne Eingabe" (Seite verlassen, ohne etwas zu berühren)
+ * Abrufe zählen nie als Spieler: Sie bekommen eine Wegwerfnummer, und ein erkanntes Programm löst kein anderes Ereignis aus.
  * Verschiedene Spieler unterscheidet eine reine Zufallsnummer im Browser. Sie gilt zwölf Monate, Ausschalten löscht sie.
  * Hier keine Namen, Spielstände oder eingegebenen Texte ergänzen. Ohne Schlüssel, außerhalb von github.io und nach dem Ausschalten wird nichts gesendet.
  */
@@ -11,12 +13,18 @@
 
   var SCHLUESSEL = "phc_CKNStHQH6cucQwcg7NwFvWvPBBVwT6vKeDsYyHR9SfTR", ZIEL = "https://eu.i.posthog.com/batch/";
   var LS_AUS = "sb_messung_aus", LS_NR = "sb_messung_nr", JAHR = 365 * 864e5, SENDEN_ALLE = 300, PAUSE = 60; // Sekunden; nach PAUSE ohne Eingabe zählt die Zeit nicht mehr
-  var zeiten = {}, begonnen = {}, nr = "", eingabe = 0, uhr = 0, seit = 0;
+  // "[^u]bot", weil es Handys der Marke Cubot gibt
+  var PROGRAMM = navigator.webdriver || /(^|[^u])bot|crawl|spider|slurp|preview|headless|lighthouse|facebookexternalhit|^whatsapp/i.test(navigator.userAgent);
+  var zeiten = {}, begonnen = {}, nr = "", eingabe = 0, uhr = 0, seit = 0, abgerufen = false;
 
   if (!SCHLUESSEL || !/\.github\.io$/.test(location.hostname)) return;
   if (navigator.doNotTrack === "1" || navigator.globalPrivacyControl) return;
 
   function aus() { try { return localStorage.getItem(LS_AUS) === "1"; } catch (e) { return false; } }
+
+  function zufall() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+  }
 
   // Zufallsnummer dieses Browsers; ist der Speicher gesperrt, gilt sie nur für diesen Besuch
   function nummer() {
@@ -25,19 +33,19 @@
       var alt = (localStorage.getItem(LS_NR) || "").split("|");
       if (/^[0-9a-f]{32}$/.test(alt[0]) && Date.now() - alt[1] < JAHR) return (nr = alt[0]);
     } catch (e) { /* Speicher gesperrt */ }
-    nr = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+    nr = zufall();
     try { localStorage.setItem(LS_NR, nr + "|" + Date.now()); } catch (e) { /* Speicher gesperrt */ }
     return nr;
   }
 
-  function sende(liste) {
+  function sende(liste, wer) {
     if (!liste.length || aus()) return;
     var jetzt = new Date().toISOString();
     var text = JSON.stringify({ api_key: SCHLUESSEL, batch: liste.map(function (e) {
       // Kein Personenprofil anlegen und keinen Standort aus der IP-Adresse ableiten
       var p = { $process_person_profile: false, $geoip_disable: true };
       Object.keys(e.daten).forEach(function (k) { p[k] = e.daten[k]; });
-      return { event: e.name, distinct_id: nummer(), timestamp: jetzt, properties: p };
+      return { event: e.name, distinct_id: wer || nummer(), timestamp: jetzt, properties: p };
     }) });
     // Als einfacher Text, damit der Browser vorher keine Zusatzanfrage stellt; beim Verlassen der Seite geht nur sendBeacon
     try { navigator.sendBeacon(ZIEL, text); } catch (e) { /* ohne Messung weiterspielen */ }
@@ -50,6 +58,13 @@
     }).filter(function (e) { return e.daten.sekunden > 0; });
     zeiten = {}; seit = 0;
     sende(liste);
+  }
+
+  // Höchstens einmal je Besuch, mit Wegwerfnummer
+  function abruf(art) {
+    if (abgerufen) return;
+    abgerufen = true;
+    sende([{ name: "abruf", daten: { art: art } }], zufall());
   }
 
   // ---------- Was passiert gerade? ----------
@@ -99,6 +114,7 @@
     p.textContent = "Das Spiel zählt grob mit, welcher Modus gespielt wird und wie lange an welchem Ort im Spiel. So sehen wir, was Spaß macht. " +
       "Namen, Spielstände und der Standort werden nicht gesendet, und es gibt keine Werbung. Gezählt wird mit dem Dienst PostHog auf Servern in der EU. " +
       "Damit wir verschiedene Spieler zählen können, merkt sich der Browser eine Zufallsnummer. Sie sagt nichts über dich aus und gilt höchstens zwölf Monate. " +
+      "Seitenaufrufe, bei denen niemand etwas berührt, zählen wir getrennt und ohne diese Nummer. " +
       "Die IP-Adresse wird nicht gespeichert. Beim Ausschalten wird die Zufallsnummer gelöscht.";
     b.type = "button"; b.className = "ghost";
     function zeige() { b.textContent = aus() ? "Zählen wieder einschalten" : "Zählen ausschalten"; }
@@ -111,7 +127,8 @@
 
   ["pointerdown", "pointermove", "keydown"].forEach(function (n) { window.addEventListener(n, function () { eingabe = performance.now() / 1000; }, { passive: true, capture: true }); });
   document.addEventListener("visibilitychange", function () { if (document.hidden) sendeZeiten(); });
-  window.addEventListener("pagehide", sendeZeiten);
+  window.addEventListener("pagehide", function () { if (!eingabe) abruf("ohne Eingabe"); sendeZeiten(); });
   hinweis();
+  if (PROGRAMM) { abruf("erkannt"); return; }
   setInterval(function () { try { takt(); } catch (e) { console.warn("Sonnenbucht Messung", e); } }, 1000);
 })();

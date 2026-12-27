@@ -10,6 +10,7 @@ const wurzel = path.join(__dirname, "..");
 const GRENZE = { gut: 1000, boese: 1000, leben: 650 };
 const KARTE = { gut: "#sb-gp2-good", boese: "#sb-gp2-bad", leben: "#sb-life-card" };
 const HANDY = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true }, COMPUTER = { viewport: { width: 1280, height: 720 } };
+const MENSCH = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
 const BEISPIEL = JSON.parse(fs.readFileSync(path.join(__dirname, "spielstand-leben.json"), "utf8"));
 const TYP = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".webp": "image/webp" };
 
@@ -103,23 +104,43 @@ const FAELLE = {
 
   // Unter einer erfundenen Adresse gibt sich die Seite als veröffentlicht aus. Das Ziel der Messung ist nachgestellt, es geht nichts hinaus.
   async messung(browser, adresse) {
-    const kontext = await browser.newContext(HANDY), seite = await kontext.newPage(), fehler = [], pakete = [], online = "https://pruefung.github.io/";
-    seite.on("pageerror", (e) => fehler.push("Fehler im Code: " + e.message));
-    await kontext.route("**/*", async (r) => {
-      const url = r.request().url();
-      if (url === "https://eu.i.posthog.com/batch/") { pakete.push(JSON.parse(r.request().postData())); return r.fulfill({ status: 200, body: "{}" }); }
-      if (!url.startsWith(online)) { fehler.push("Zugriff nach außen: " + new URL(url).host); return r.abort(); }
-      const a = await r.fetch({ url: adresse + url.slice(online.length) });
-      if (!url.includes("assets/messung.js")) return r.fulfill({ response: a });
-      return r.fulfill({ response: a, body: (await a.text()).replace(/SCHLUESSEL = "[^"]*"/, 'SCHLUESSEL = "phc_pruefung"') });
-    });
-    const verlasse = () => seite.evaluate(() => window.dispatchEvent(new Event("pagehide")));
-    await seite.goto(online, LADEN);
+    const fehler = [], online = "https://pruefung.github.io/";
+    // Der Prüfbrowser gibt sich als Handy eines Menschen aus, sonst zählt die Messung ihn als Programm
+    const besuche = async (kennung, mensch) => {
+      const kontext = await browser.newContext({ ...HANDY, userAgent: kennung }), seite = await kontext.newPage(), pakete = [];
+      if (mensch) await kontext.addInitScript(() => Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }));
+      seite.on("pageerror", (e) => fehler.push("Fehler im Code: " + e.message));
+      await kontext.route("**/*", async (r) => {
+        const url = r.request().url();
+        if (url === "https://eu.i.posthog.com/batch/") { pakete.push(JSON.parse(r.request().postData())); return r.fulfill({ status: 200, body: "{}" }); }
+        if (!url.startsWith(online)) { fehler.push("Zugriff nach außen: " + new URL(url).host); return r.abort(); }
+        const a = await r.fetch({ url: adresse + url.slice(online.length) });
+        if (!url.includes("assets/messung.js")) return r.fulfill({ response: a });
+        return r.fulfill({ response: a, body: (await a.text()).replace(/SCHLUESSEL = "[^"]*"/, 'SCHLUESSEL = "phc_pruefung"') });
+      });
+      await seite.goto(online, LADEN);
+      await seite.waitForSelector("#sb-messung", { state: "attached" });
+      return { kontext, seite, pakete, verlasse: () => seite.evaluate(() => window.dispatchEvent(new Event("pagehide"))) };
+    };
+
+    // Abrufe durch Programme zählen genau einmal und nie als Spieler, auch wenn das Programm ins Spiel geht
+    for (const [art, kennung, mensch] of [["erkannt", "Mozilla/5.0 (compatible; Googlebot/2.1)", true], ["erkannt", MENSCH, false], ["ohne Eingabe", MENSCH, true]]) {
+      const b = await besuche(kennung, mensch);
+      if (art === "erkannt") { await starte(b.seite, "gut"); await b.seite.mouse.click(400, 100); await b.seite.waitForTimeout(3000); }
+      await b.verlasse(); await b.verlasse(); await b.seite.waitForTimeout(500);
+      const gesendet = b.pakete.flatMap((p) => p.batch).map((e) => e.event + " " + e.properties.art).join(", ");
+      if (gesendet !== "abruf " + art) fehler.push("Abruf „" + art + "“ falsch gezählt: " + (gesendet || "nichts"));
+      if (await b.seite.evaluate(() => localStorage.getItem("sb_messung_nr"))) fehler.push("Ein Abruf bekommt eine bleibende Zufallsnummer");
+      await b.kontext.close();
+    }
+
+    const { kontext, seite, pakete, verlasse } = await besuche(MENSCH, true);
     await starte(seite, "leben");
     await seite.mouse.click(400, 100);
     await seite.waitForTimeout(6000);
     await verlasse(); await seite.waitForTimeout(1000);
     const ereignisse = pakete.flatMap((p) => p.batch);
+    if (ereignisse.some((e) => e.event === "abruf")) fehler.push("Ein Spieler zählt als Abruf");
     if (!ereignisse.some((e) => e.event === "spielstart" && e.properties.modus === "Leben")) fehler.push("Der Spielstart wird nicht gezählt");
     if (!ereignisse.some((e) => e.event === "spielzeit" && e.properties.ort && e.properties.sekunden > 0)) fehler.push("Die Spielzeit wird nicht gezählt");
     const erlaubt = ["$process_person_profile", "$geoip_disable", "modus", "ort", "tun", "sekunden"];
